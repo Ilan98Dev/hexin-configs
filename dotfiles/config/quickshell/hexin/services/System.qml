@@ -133,12 +133,9 @@ Singleton {
     }
 
     function copyDiagnostics() {
-        const bin = root.home + "/.local/bin/hexin-diagnostics";
-        Quickshell.execDetached(["sh", "-c",
-            'p="$1"; [ -x "$p" ] || p=/usr/share/hexin/bin/hexin-diagnostics; ' +
-            'if [ -x "$p" ]; then "$p" | wl-copy; else echo "hexin-diagnostics is not installed" | wl-copy; fi',
-            "sh", bin]);
-        Notifs.notify("Diagnostics", "Machine report copied to the clipboard", "edit-copy");
+        if (diagProc.running)
+            return;
+        diagProc.running = true;
     }
 
     // ───────────── parsing ─────────────
@@ -419,8 +416,11 @@ Singleton {
     Process {
         id: snapshotsProc
         command: ["sh", "-c",
-            "if command -v snapper >/dev/null 2>&1 && snapper -c root list >/dev/null 2>&1; then " +
-            "snapper -c root list 2>/dev/null | head -20; " +
+            'h=$(command -v hexin-snapshot 2>/dev/null || echo "$HOME/.local/bin/hexin-snapshot"); ' +
+            'out=""; [ -x "$h" ] && out=$("$h" --list 2>/dev/null | head -20); ' +
+            'if [ -n "$out" ]; then printf "%s\\n" "$out"; ' +
+            'elif command -v snapper >/dev/null 2>&1 && snapper -c root list >/dev/null 2>&1; then ' +
+            'snapper -c root list 2>/dev/null | head -20; ' +
             'else for d in /.snapshots "$HOME/.snapshots"; do [ -d "$d" ] && ls -1 "$d" 2>/dev/null; done | head -20; fi']
         stdout: StdioCollector {
             onStreamFinished: root.parseSnapshots(text)
@@ -453,5 +453,20 @@ Singleton {
             onStreamFinished: root.parseJournal(text)
         }
         onExited: (code, status) => root.loadingJournal = false
+    }
+
+    Process {
+        id: diagProc
+        command: ["sh", "-c",
+            'p="$1"; [ -x "$p" ] || p=/usr/share/hexin/bin/hexin-diagnostics; ' +
+            '[ -x "$p" ] || { echo "hexin-diagnostics is not installed" >&2; exit 127; }; ' +
+            '"$p" | wl-copy',
+            "sh", root.home + "/.local/bin/hexin-diagnostics"]
+        onExited: (code, status) => {
+            if (code === 0)
+                Notifs.notify("Diagnostics", "Machine report copied to the clipboard", "edit-copy");
+            else
+                Notifs.notify("Diagnostics failed", "hexin-diagnostics or wl-copy is missing.", "dialog-warning");
+        }
     }
 }

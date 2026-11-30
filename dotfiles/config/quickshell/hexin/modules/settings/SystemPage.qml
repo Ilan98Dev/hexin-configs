@@ -61,6 +61,18 @@ SettingsPage {
 
     Component.onCompleted: System.refresh()
 
+    // Failed/warned doctor findings, capped so the card stays readable.
+    readonly property var issues: {
+        const all = System.doctorFindings || [];
+        const out = [];
+        for (let i = 0; i < all.length && out.length < 8; i++) {
+            const f = all[i];
+            if (f && f.level !== "ok")
+                out.push(f);
+        }
+        return out;
+    }
+
     SectionLabel {
         text: "Machine"
     }
@@ -186,6 +198,25 @@ SettingsPage {
     }
 
     Card {
+        visible: page.issues.length > 0
+        Layout.fillWidth: true
+        spacing: 4
+
+        Repeater {
+            model: page.issues
+
+            Txt {
+                required property var modelData
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSmall + 1
+                color: modelData.level === "fail" ? Theme.red : Theme.yellow
+                text: (modelData.level === "fail" ? "✕ " : "! ") + modelData.message
+            }
+        }
+    }
+
+    Card {
         Layout.fillWidth: true
         spacing: 6
 
@@ -301,6 +332,19 @@ SettingsPage {
             label: "Back up now"
             glyph: Icons.backup
             onClicked: System.backupNow()
+        }
+    }
+
+    SettingRow {
+        title: "Restore a backup"
+        description: "Opens `hexin restore` in the terminal. It takes a safety backup of the current config before overwriting anything."
+
+        ActionButton {
+            label: "Restore"
+            glyph: Icons.refresh
+            danger: true
+            enabled: System.backups.length > 0
+            onClicked: System.restoreBackup()
         }
     }
 
