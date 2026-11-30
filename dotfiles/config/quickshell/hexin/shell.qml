@@ -82,6 +82,10 @@ ShellRoot {
         // Machine dossier + update/health state for the System page and the
         // bar badge. The update check also runs on its own timer.
         System.refresh();
+        // If the user handed idle management to Hexin, make hypridle.conf match
+        // the current settings on every start (it may have been edited by hand).
+        if (Config.power.manageIdle)
+            Power.applyIdle();
     }
 
     // ───────────── IPC:  qs ipc call <target> <function> [args] ─────────

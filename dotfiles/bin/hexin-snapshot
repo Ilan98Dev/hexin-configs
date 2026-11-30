@@ -23,9 +23,12 @@ EOF
 }
 
 list_snapshots() {
+  # /.snapshots is normally root-only; a user-run --list simply prints
+  # nothing instead of failing the whole script under `set -e`.
   if [[ -d "$SNAP_DIR" ]]; then
-    find "$SNAP_DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort -r
+    find "$SNAP_DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort -r || true
   fi
+  return 0
 }
 
 case "${1:-}" in

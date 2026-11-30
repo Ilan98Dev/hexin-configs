@@ -155,10 +155,22 @@ Singleton {
     function applyIdle() {
         if (!Config.power.manageIdle)
             return;
+        // Dragging a slider fires many changes; debounce so the file is
+        // written once when the drag settles.
+        idleWrite.restart();
+    }
+
+    function writeIdle() {
         Quickshell.execDetached(["sh", "-c",
             'mkdir -p "$(dirname "$2")" && printf %s "$1" > "$2.hexin-tmp" && mv "$2.hexin-tmp" "$2"',
             "sh", idleContent(), idlePath]);
         idleRestart.restart();
+    }
+
+    Timer {
+        id: idleWrite
+        interval: 400
+        onTriggered: root.writeIdle()
     }
 
     Timer {
