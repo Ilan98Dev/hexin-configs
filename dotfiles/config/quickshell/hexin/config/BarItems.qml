@@ -49,6 +49,13 @@ QtObject {
             section: "right"
         },
         {
+            id: "updates",
+            label: "Package updates",
+            glyph: "\uf019",
+            flag: "showUpdates",
+            section: "right"
+        },
+        {
             id: "status",
             label: "Status cluster",
             glyph: "\uf012",

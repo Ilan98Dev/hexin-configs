@@ -35,6 +35,7 @@ import qs.modules.panels
 import qs.modules.osd
 import qs.modules.settings
 import qs.modules.wallpaper
+import qs.modules.desktop
 import qs.modules.lock
 import qs.modules.welcome
 import qs.modules.hexinagent
@@ -45,6 +46,7 @@ ShellRoot {
         model: Quickshell.screens
         Wallpaper {}
     }
+    DesktopWidgets {}
     HexinAgentWindow {}
     AgentNeon {}
     NotifPopups {}
@@ -77,6 +79,9 @@ ShellRoot {
         // Singletons are lazy: touch the watcher so it starts polling at boot
         // instead of waiting for the first IPC call.
         SystemErrors.refresh();
+        // Machine dossier + update/health state for the System page and the
+        // bar badge. The update check also runs on its own timer.
+        System.refresh();
     }
 
     // ───────────── IPC:  qs ipc call <target> <function> [args] ─────────

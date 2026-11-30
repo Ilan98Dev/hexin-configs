@@ -31,6 +31,7 @@ Rectangle {
     property var fileHits: []
     property bool pendingSearch: false
     property string searchQuery: ""
+    property var openWindows: []
 
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string browser: String(Config.apps.browser || "").trim()
@@ -46,7 +47,15 @@ Rectangle {
             browserCheck.running = true;
     }
 
-    Component.onCompleted: checkBrowser()
+    function refreshWindows() {
+        if (!windowsProc.running)
+            windowsProc.running = true;
+    }
+
+    Component.onCompleted: {
+        checkBrowser();
+        refreshWindows();
+    }
     onBrowserBinChanged: checkBrowser()
 
     readonly property var allApps: {
@@ -198,7 +207,55 @@ Rectangle {
                 copy: m.text
             });
 
-        // 2. applications
+        // 2. package search (#pkg or pkg <name>)
+        const pkgMatch = query.match(/^(?:#|pkg\s+)([a-zA-Z0-9_\-\.]+)/i);
+        if (pkgMatch) {
+            const pkgName = pkgMatch[1];
+            out.push({
+                kind: "pkg",
+                title: "Install " + pkgName,
+                hint: "Open terminal and run: sudo pacman -S " + pkgName,
+                badge: "PACMAN",
+                glyph: Icons.download,
+                pkg: pkgName
+            });
+        }
+
+        // 3. open windows
+        const winHits = [];
+        for (const w of openWindows) {
+            if (!w || !w.address)
+                continue;
+            const title = String(w.title || "").toLowerCase();
+            const cls = String(w.class || w.initialClass || "").toLowerCase();
+            let score = 0;
+            if (title === q || cls === q)
+                score = 95;
+            else if (title.startsWith(q) || cls.startsWith(q))
+                score = 80;
+            else if (title.includes(q) || cls.includes(q))
+                score = 50;
+            if (score > 0)
+                winHits.push({
+                    win: w,
+                    score: score
+                });
+        }
+        winHits.sort((a, b) => b.score - a.score);
+        for (const hit of winHits.slice(0, 4)) {
+            const w = hit.win;
+            const wsName = (w.workspace && (w.workspace.name || w.workspace.id)) ? ("Workspace " + (w.workspace.name || w.workspace.id)) : "";
+            out.push({
+                kind: "window",
+                title: w.title || w.class || "Window",
+                hint: (w.class ? (w.class + (wsName ? " · " : "")) : "") + wsName,
+                badge: "WINDOW",
+                glyph: Icons.desktop,
+                address: w.address
+            });
+        }
+
+        // 4. applications
         const apps = [];
         for (const app of allApps) {
             const s = Search.scoreApp(app, q);
@@ -381,6 +438,21 @@ Rectangle {
             root.startFileSearch()
     }
 
+    Process {
+        id: windowsProc
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: text => {
+                try {
+                    const parsed = JSON.parse(text);
+                    root.openWindows = Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    root.openWindows = [];
+                }
+            }
+        }
+    }
+
     // ───────────── activation ─────────────
     function activate(r) {
         if (!r)
@@ -389,6 +461,15 @@ Rectangle {
 
         if (r.kind === "app") {
             launchApp(r.app);
+        } else if (r.kind === "window") {
+            // This Hyprland parses dispatch arguments as Lua, so the old
+            // `dispatch focuswindow address:…` form is rejected. Focus by the
+            // same address through the Lua dispatcher.
+            Quickshell.execDetached(["hyprctl", "dispatch",
+                'hl.dsp.focus({ window = "address:' + r.address + '" })']);
+        } else if (r.kind === "pkg") {
+            const term = String(Config.apps.terminal || "kitty").trim();
+            Quickshell.execDetached(["sh", "-c", term + " -e sudo pacman -S " + Search.shellQuote(r.pkg)]);
         } else if (r.kind === "file") {
             Quickshell.execDetached(["xdg-open", r.path]);
         } else if (r.kind === "web" || r.kind === "url") {

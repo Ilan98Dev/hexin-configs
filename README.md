@@ -40,7 +40,11 @@ commands, install packages and diagnose crashes — always behind an approval ca
   show through), with a configurable scrim.
 - **Lock screen** — a real `ext-session-lock` surface with PAM authentication.
 - **Settings app** — appearance, wallpaper, bar layout, notifications, control centre,
-  Hyprland decoration, commands, HexinAgent and general options. Changes apply live.
+  Hyprland decoration, commands, system dossier, power & idle management, desktop widgets, HexinAgent and general options. Changes apply live.
+- **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
+- **Power & idle management** — battery alerts (low/critical notifications), power profiles, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
+- **Desktop widgets** — click-through on-screen desktop widgets for clock, system metrics, battery and media playback.
+- **Spotlight with window switching & package actions** — switch directly to open windows, run commands, search files, evaluate maths, or quickly install packages via `pkg <name>` or `#<name>`.
 - **Theme presets** — Hexin, Catppuccin (Mocha/Latte), Tokyo Night, Gruvbox, Nord,
   Rosé Pine, Dracula, plus **Auto (Matugen)** to derive the palette from the wallpaper.
 - **System error watcher** — notices new `coredumpctl` crashes and failed systemd units,
@@ -71,6 +75,12 @@ commands, install packages and diagnose crashes — always behind an approval ca
 | `kitty`, `nautilus`, `pavucontrol`, `spotify-launcher`, `neovim` | |
 | `matugen`, `python`, `lua`, `ydotool`, `gpu-screen-recorder`, `pacman-contrib` | |
 | `ttf-jetbrains-mono-nerd`, `qt6ct`, `git`, `base-devel` | |
+
+Optional extras: `btrfs-progs` enables the snapshot button in Settings → System
+(the installer's Btrfs layout already mounts `@snapshots`), and `polkit`/`pkexec`
+is used to create snapshots from the shell. Everything else degrades quietly when
+missing: without `checkupdates` the update count falls back to `pacman -Qu`, and
+machines without a battery simply hide the battery controls.
 
 The AUR packages are optional: without them the shell still runs, but the default
 browser (`zen-browser`) and cursor theme will be missing.
@@ -211,6 +221,44 @@ helper scripts `hexin-matugen-apply` and `hexin-theme-sync` keep kitty, GTK
 and the Hyprland border colour in step. This needs `matugen` (installed by the
 installer); without it, use one of the static presets.
 
+### System, updates and maintenance
+
+**Settings → System** is the maintenance page. It reads the machine (distribution,
+kernel, host, uptime, CPU, GPU, memory, root disk, session, Hexin version) and the
+same update check the CLI uses (`hexin update --check`: repository, AUR and
+Flatpak). While packages are waiting, a count pill appears in the bar; clicking it
+opens this page.
+
+The page also shows failed systemd units (system and user), recent journal errors,
+config backups from `hexin backup`, and Btrfs snapshots. Actions run in your
+configured terminal, so an update or the full journal can ask for a password or
+page normally. **Copy diagnostics** runs `hexin-diagnostics` and puts a read-only
+report on the clipboard — useful when filing an issue.
+
+The update check runs in the background every *N* hours (default 6). It only counts
+lines, so it never touches the package databases and does not need root. Turn the
+notification or the bar badge off independently if you prefer silence.
+
+### Power and idle
+
+**Settings → Power** controls the power profile (power-profiles-daemon), low and
+critical battery notifications, and the idle chain. Battery alerts fire once per
+discharge cycle: the warning at the threshold you set (default 25%), then a critical
+alert below it (default 10%). Both reset when the charger is connected.
+
+The idle timers (dim → lock → panel off → suspend) are written to
+`~/.config/hypr/hypridle.conf` only while **Manage idle timers from Hexin** is on.
+Off by default, so a hand-written file is never overwritten; turn it off again to
+take the file back. Saving restarts `hypridle`.
+
+### Desktop widgets
+
+**Settings → Desktop** places a click-through panel on the wallpaper: clock, date,
+CPU/memory/disk readings, now playing, and the battery on machines that have one.
+It lives on its own layer between the wallpaper and normal windows and has an empty
+input region, so it never takes a click. Corner, scale and opacity are configurable;
+the widgets follow the active palette, including Auto (Matugen).
+
 ### IPC
 
 Everything is scriptable:
@@ -243,15 +291,17 @@ tests/install-smoke.sh             installer test (stubbed, changes nothing)
 dotfiles/
 ├── bin/
 │   ├── hexin-matugen-apply    wallpaper -> palette (shell + GTK + kitty + borders)
-│   └── hexin-theme-sync       active preset -> kitty / GTK / border colour
+│   ├── hexin-theme-sync       active preset -> kitty / GTK / border colour
+│   ├── hexin-diagnostics      read-only support report (System -> Copy)
+│   └── hexin-snapshot         read-only Btrfs root snapshot (pkexec)
 └── config/
     ├── quickshell/hexin/      the shell
     │   ├── shell.qml              surfaces, IPC, global shortcuts
     │   ├── config/                Theme, Config, Icons, Models
-    │   ├── services/              audio, network, media, notifications, agent, …
+    │   ├── services/              audio, network, media, notifications, System, Power, …
     │   ├── components/            shared widgets
     │   └── modules/               bar, panels, notifications, osd, lock,
-    │                              settings, wallpaper, welcome, hexinagent
+    │                              settings, wallpaper, desktop, welcome, hexinagent
     ├── hypr/
     │   ├── hyprland.lua           loader
     │   ├── hypridle.conf          idle / lock / suspend

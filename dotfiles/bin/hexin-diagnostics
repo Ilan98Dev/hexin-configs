@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# hexin-diagnostics — print a support report for a Hexin machine.
+#
+# The System page pipes this into wl-copy. It is safe to run from a terminal
+# too; it only reads. Secrets are never printed (no environment dump, no keys).
+set -u
+
+section() {
+  printf '\n== %s ==\n' "$1"
+}
+
+field() {
+  printf '%-14s %s\n' "$1" "$2"
+}
+
+command -v hexin >/dev/null 2>&1 && have_hexin=1 || have_hexin=0
+
+printf 'Hexin diagnostics\n'
+printf 'Generated: %s\n' "$(date -Is 2>/dev/null || date)"
+
+section "System"
+if [[ -r /etc/os-release ]]; then
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  field "Distribution" "${PRETTY_NAME:-${NAME:-unknown}}"
+fi
+field "Kernel" "$(uname -r)"
+field "Host" "$(cat /etc/hostname 2>/dev/null || echo unknown)"
+field "Uptime" "$(uptime -p 2>/dev/null || echo unknown)"
+field "Session" "${XDG_CURRENT_DESKTOP:-Hyprland} / ${XDG_SESSION_TYPE:-wayland}"
+field "Processor" "$(sed -n 's/^model name[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo 2>/dev/null | head -1)"
+field "Memory" "$(free -h 2>/dev/null | awk '/^Mem:/ {print $3 " used of " $2}')"
+field "Root" "$(findmnt -no SOURCE,FSTYPE / 2>/dev/null || echo unknown)"
+field "Disk" "$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " used of " $2 " (" $5 ")"}')"
+if command -v lspci >/dev/null 2>&1; then
+  field "Graphics" "$(lspci -nn 2>/dev/null | grep -Ei 'vga|3d|display' | sed 's/.*: //' | head -1)"
+fi
+
+section "Hexin"
+if ((have_hexin)); then
+  field "Version" "$(hexin --version 2>/dev/null | head -1)"
+  field "Package" "$(pacman -Q hexin 2>/dev/null || echo 'not installed as a package')"
+  field "Config" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/hexin"
+  field "Backups" "$(hexin restore --list 2>/dev/null | sed -n '1p')"
+  printf '\n-- hexin doctor --\n'
+  hexin doctor 2>&1 || true
+else
+  field "Version" "hexin CLI not found in PATH"
+fi
+
+section "Updates"
+if ((have_hexin)); then
+  hexin update --check 2>&1 || true
+else
+  field "Repo" "$(checkupdates 2>/dev/null | wc -l) pending"
+fi
+
+section "Services"
+systemctl --failed --plain --no-legend --no-pager 2>/dev/null || true
+systemctl --user --failed --plain --no-legend --no-pager 2>/dev/null || true
+
+section "Snapshots"
+if command -v hexin-snapshot >/dev/null 2>&1; then
+  hexin-snapshot --list 2>/dev/null | head -10 || true
+elif command -v snapper >/dev/null 2>&1 && snapper -c root list >/dev/null 2>&1; then
+  snapper -c root list 2>/dev/null | head -10 || true
+else
+  echo "snapshot helper not found"
+fi
+
+section "Recent errors (this boot)"
+journalctl -b -p 3 -n 12 --no-pager -o short-iso 2>/dev/null || echo "journal unavailable"
+
+section "Shell log"
+if [[ -r "${XDG_STATE_HOME:-$HOME/.local/state}/hexin/shell.log" ]]; then
+  tail -n 20 "${XDG_STATE_HOME:-$HOME/.local/state}/hexin/shell.log"
+else
+  echo "no shell log"
+fi

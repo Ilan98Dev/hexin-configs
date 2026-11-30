@@ -1,0 +1,457 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+
+// Distro-level system state for Settings ▸ System and the update badge.
+//
+// Nothing here writes to the system. The page can start the packaged helpers
+// (`hexin update`, `hexin doctor`, `hexin backup`, `hexin-snapshot`) in a
+// terminal or through pkexec, but this singleton only reads.
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (root.home + "/.config")
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")
+
+    // ───────────── machine ─────────────
+    property string osName: "Arch Linux"
+    property string osPretty: ""
+    property string hostname: ""
+    property string kernel: ""
+    property string uptime: ""
+    property string cpu: ""
+    property string gpu: ""
+    property string shellVersion: ""
+    property bool btrfs: false
+
+    readonly property string session: {
+        const desktop = Quickshell.env("XDG_CURRENT_DESKTOP") || "Hyprland";
+        const type = Quickshell.env("XDG_SESSION_TYPE") || "wayland";
+        return desktop + "  ·  " + type;
+    }
+
+    // ───────────── updates + health ─────────────
+    property bool checkingUpdates: false
+    property bool updatesKnown: false
+    property int updateCount: 0
+    property int repoUpdates: 0
+    property int aurUpdates: 0
+    property int flatpakUpdates: 0
+    property string updatesCheckedAt: ""
+    property string updatesError: ""
+
+    property bool doctorKnown: false
+    property bool doctorHealthy: true
+    property int doctorWarnings: 0
+    property int doctorFailures: 0
+    property var doctorFindings: []
+
+    property var failedUnits: []
+    property var snapshots: []
+    property var journalErrors: []
+    property var backups: []
+    property bool loadingJournal: false
+    property bool snapshotPending: false
+
+    // Last count we announced, so a repeated check at the same number stays
+    // quiet. Reset to 0 when the machine is fully updated.
+    property int _notifiedCount: -1
+
+    readonly property string updateLabel: root.updateCount === 1 ? "1 update" : root.updateCount + " updates"
+    readonly property string healthLabel: {
+        if (!root.doctorKnown)
+            return "Not checked";
+        if (root.doctorFailures > 0)
+            return root.doctorFailures + (root.doctorFailures === 1 ? " failure" : " failures");
+        if (root.doctorWarnings > 0)
+            return root.doctorWarnings + (root.doctorWarnings === 1 ? " warning" : " warnings");
+        return "Healthy";
+    }
+
+    function refresh() {
+        kernelProc.running = true;
+        gpuProc.running = true;
+        versionProc.running = true;
+        fstypeProc.running = true;
+        doctorProc.running = true;
+        unitsProc.running = true;
+        backupsProc.running = true;
+        snapshotsProc.running = true;
+        uptimeFile.reload();
+        osFile.reload();
+        hostFile.reload();
+        cpuFile.reload();
+    }
+
+    function checkUpdates() {
+        if (checkingUpdates)
+            return;
+        checkingUpdates = true;
+        updatesError = "";
+        updateProc.running = true;
+    }
+
+    function loadJournal() {
+        if (journalProc.running)
+            return;
+        loadingJournal = true;
+        journalProc.running = true;
+    }
+
+    // ───────────── actions ─────────────
+    function runUpdate() {
+        Actions.runInTerminal("hexin update");
+    }
+
+    function runDoctor() {
+        Actions.runInTerminal("hexin doctor");
+    }
+
+    function openJournal() {
+        Actions.runInTerminal("journalctl -b -p 4 -xe --no-pager");
+    }
+
+    function backupNow() {
+        if (backupProc.running)
+            return;
+        backupProc.running = true;
+    }
+
+    function restoreBackup() {
+        Actions.runInTerminal("hexin restore");
+    }
+
+    function createSnapshot() {
+        if (snapshotPending)
+            return;
+        snapshotPending = true;
+        snapshotCreateProc.running = true;
+    }
+
+    function copyDiagnostics() {
+        const bin = root.home + "/.local/bin/hexin-diagnostics";
+        Quickshell.execDetached(["sh", "-c",
+            'p="$1"; [ -x "$p" ] || p=/usr/share/hexin/bin/hexin-diagnostics; ' +
+            'if [ -x "$p" ]; then "$p" | wl-copy; else echo "hexin-diagnostics is not installed" | wl-copy; fi',
+            "sh", bin]);
+        Notifs.notify("Diagnostics", "Machine report copied to the clipboard", "edit-copy");
+    }
+
+    // ───────────── parsing ─────────────
+    function parseOsRelease(text) {
+        const map = ({});
+        for (const line of String(text).split("\n")) {
+            const i = line.indexOf("=");
+            if (i < 0)
+                continue;
+            map[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"|"$/g, "");
+        }
+        root.osName = map.NAME || map.ID || "Linux";
+        root.osPretty = map.PRETTY_NAME || root.osName;
+    }
+
+    function parseUptime(text) {
+        const seconds = parseFloat(String(text).trim().split(/\s+/)[0]);
+        if (!isFinite(seconds) || seconds < 0) {
+            root.uptime = "";
+            return;
+        }
+        const d = Math.floor(seconds / 86400);
+        const h = Math.floor((seconds % 86400) / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        root.uptime = (d > 0 ? d + "d " : "") + (h > 0 ? h + "h " : "") + m + "m";
+    }
+
+    function parseCpu(text) {
+        const m = String(text).match(/^model name\s*:\s*(.+)$/m);
+        root.cpu = m ? m[1].trim() : "";
+    }
+
+    function parseUpdates(text) {
+        root.checkingUpdates = false;
+        const src = String(text);
+        const repo = /Repo updates:\s+(\d+)/.exec(src);
+        const aur = /AUR updates:\s+(\d+)/.exec(src);
+        const flat = /Flatpak updates:\s+(\d+)/.exec(src);
+        const total = /Total available:\s+(\d+)/.exec(src);
+
+        if (repo || aur || flat || total) {
+            root.repoUpdates = repo ? parseInt(repo[1]) : 0;
+            root.aurUpdates = aur ? parseInt(aur[1]) : 0;
+            root.flatpakUpdates = flat ? parseInt(flat[1]) : 0;
+            root.updateCount = total ? parseInt(total[1]) : (root.repoUpdates + root.aurUpdates + root.flatpakUpdates);
+        } else {
+            // `pacman -Qu` / `checkupdates` fallback: one package per line.
+            const lines = src.split("\n").filter(line => {
+                const t = line.trim();
+                return t.length > 0 && !t.startsWith("warning:") && !t.startsWith("error:");
+            });
+            root.repoUpdates = lines.length;
+            root.aurUpdates = 0;
+            root.flatpakUpdates = 0;
+            root.updateCount = lines.length;
+        }
+
+        root.updatesKnown = true;
+        root.updatesCheckedAt = Qt.formatDateTime(new Date(), "HH:mm");
+        root.maybeNotify();
+    }
+
+    function maybeNotify() {
+        if (!Config.system.updateNotifications)
+            return;
+        if (root.updateCount <= 0) {
+            root._notifiedCount = 0;
+            return;
+        }
+        if (root.updateCount === root._notifiedCount)
+            return;
+        root._notifiedCount = root.updateCount;
+        Notifs.notify("Updates available",
+            root.updateCount + (root.updateCount === 1 ? " package is" : " packages are") +
+            " waiting. Open Settings → System to review them.", "software-update-available");
+    }
+
+    function parseDoctor(text) {
+        try {
+            const data = JSON.parse(text || "{}");
+            if (typeof data.healthy !== "boolean")
+                return;
+            root.doctorKnown = true;
+            root.doctorHealthy = data.healthy;
+            root.doctorWarnings = parseInt(data.warnings) || 0;
+            root.doctorFailures = parseInt(data.failures) || 0;
+            root.doctorFindings = Array.isArray(data.findings) ? data.findings : [];
+        } catch (e) {
+            // Older CLI without --json; leave the card in "Not checked".
+        }
+    }
+
+    function parseUnits(text) {
+        const out = [];
+        for (const raw of String(text).split("\n")) {
+            const line = raw.trim();
+            if (line === "")
+                continue;
+            const cut = line.indexOf("|");
+            if (cut < 0)
+                continue;
+            const scope = line.slice(0, cut);
+            const parts = line.slice(cut + 1).trim().split(/\s+/);
+            if (parts.length === 0 || parts[0] === "")
+                continue;
+            out.push({
+                scope: scope,
+                unit: parts[0],
+                description: parts.slice(4).join(" ")
+            });
+        }
+        root.failedUnits = out;
+    }
+
+    function parseBackups(text) {
+        const out = [];
+        for (const raw of String(text).split("\n")) {
+            const line = raw.trim();
+            if (!line.startsWith("/") || line.indexOf("backup-") < 0)
+                continue;
+            const parts = line.split("/");
+            out.push({
+                name: parts[parts.length - 1],
+                path: line
+            });
+        }
+        root.backups = out;
+    }
+
+    function parseSnapshots(text) {
+        const out = [];
+        for (const raw of String(text).split("\n")) {
+            const line = raw.trim();
+            if (line !== "")
+                out.push(line);
+        }
+        root.snapshots = out.slice(0, 20);
+    }
+
+    function parseJournal(text) {
+        root.loadingJournal = false;
+        root.journalErrors = String(text).split("\n").filter(l => l.trim() !== "").slice(-14);
+    }
+
+    // ───────────── machine files ─────────────
+    FileView {
+        id: osFile
+        path: "/etc/os-release"
+        onLoaded: root.parseOsRelease(text())
+    }
+
+    FileView {
+        id: hostFile
+        path: "/etc/hostname"
+        onLoaded: root.hostname = text().trim()
+    }
+
+    FileView {
+        id: uptimeFile
+        path: "/proc/uptime"
+        onLoaded: root.parseUptime(text())
+    }
+
+    FileView {
+        id: cpuFile
+        path: "/proc/cpuinfo"
+        onLoaded: root.parseCpu(text())
+    }
+
+    Process {
+        id: kernelProc
+        command: ["uname", "-r"]
+        stdout: StdioCollector {
+            onStreamFinished: root.kernel = text.trim()
+        }
+    }
+
+    Process {
+        id: gpuProc
+        command: ["sh", "-c",
+            'if command -v lspci >/dev/null 2>&1; then ' +
+            "lspci -nn 2>/dev/null | grep -Ei 'vga|3d|display' | sed 's/.*: //' | head -1; " +
+            'else for f in /sys/class/drm/card*/device/uevent; do [ -f "$f" ] && sed -n "s/^DRIVER=//p" "$f" | head -1 && break; done; fi']
+        stdout: StdioCollector {
+            onStreamFinished: root.gpu = text.trim()
+        }
+    }
+
+    Process {
+        id: versionProc
+        command: ["sh", "-c", "command -v hexin >/dev/null 2>&1 && hexin --version 2>/dev/null | head -1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim();
+                root.shellVersion = t === "" ? "source checkout" : t.replace(/^hexin\s+/i, "Hexin ");
+            }
+        }
+    }
+
+    Process {
+        id: fstypeProc
+        command: ["findmnt", "-no", "FSTYPE", "/"]
+        stdout: StdioCollector {
+            onStreamFinished: root.btrfs = text.trim() === "btrfs"
+        }
+    }
+
+    // ───────────── updates ─────────────
+    Timer {
+        // The bar badge is useful even with notifications off, so the check
+        // itself always runs. A check is cheap: `hexin update --check` only
+        // counts lines and never touches the package databases.
+        interval: Math.max(1, Config.system.updateIntervalHours) * 60 * 60 * 1000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.checkUpdates()
+    }
+
+    Process {
+        id: updateProc
+        command: ["sh", "-c",
+            "if command -v hexin >/dev/null 2>&1; then hexin update --check 2>/dev/null; " +
+            "elif command -v checkupdates >/dev/null 2>&1; then checkupdates 2>/dev/null; " +
+            "else pacman -Qu 2>/dev/null; fi"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseUpdates(text)
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim();
+                if (t !== "")
+                    root.updatesError = t.split("\n")[0];
+            }
+        }
+        onExited: (code, status) => root.checkingUpdates = false
+    }
+
+    Process {
+        id: doctorProc
+        command: ["sh", "-c", "command -v hexin >/dev/null 2>&1 && hexin doctor --json 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseDoctor(text)
+        }
+    }
+
+    Process {
+        id: unitsProc
+        command: ["sh", "-c",
+            "systemctl --failed --plain --no-legend --no-pager 2>/dev/null | sed 's/^/system|/'; " +
+            "systemctl --user --failed --plain --no-legend --no-pager 2>/dev/null | sed 's/^/user|/'"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseUnits(text)
+        }
+    }
+
+    Process {
+        id: backupsProc
+        command: ["sh", "-c", "command -v hexin >/dev/null 2>&1 && hexin restore --list 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseBackups(text)
+        }
+    }
+
+    Process {
+        id: backupProc
+        command: ["sh", "-c", "command -v hexin >/dev/null 2>&1 && hexin backup 2>&1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim();
+                if (t !== "")
+                    Notifs.notify("Config backup", t.split("\n").pop(), "document-save");
+                backupsProc.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: snapshotsProc
+        command: ["sh", "-c",
+            "if command -v snapper >/dev/null 2>&1 && snapper -c root list >/dev/null 2>&1; then " +
+            "snapper -c root list 2>/dev/null | head -20; " +
+            'else for d in /.snapshots "$HOME/.snapshots"; do [ -d "$d" ] && ls -1 "$d" 2>/dev/null; done | head -20; fi']
+        stdout: StdioCollector {
+            onStreamFinished: root.parseSnapshots(text)
+        }
+    }
+
+    Process {
+        id: snapshotCreateProc
+        command: ["sh", "-c",
+            'p=$(command -v hexin-snapshot 2>/dev/null || echo "$HOME/.local/bin/hexin-snapshot"); ' +
+            '[ -x "$p" ] || p=/usr/share/hexin/bin/hexin-snapshot; pkexec "$p" 2>&1']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim();
+                if (t !== "")
+                    Notifs.notify("Snapshot", t.split("\n").pop(), "document-save");
+            }
+        }
+        onExited: (code, status) => {
+            root.snapshotPending = false;
+            if (code !== 0)
+                Notifs.notify("Snapshot failed", "The snapshot helper was cancelled or could not run.", "dialog-warning");
+            snapshotsProc.running = true;        }
+    }
+
+    Process {
+        id: journalProc
+        command: ["journalctl", "-b", "-p", "3", "-n", "30", "--no-pager", "-o", "short-iso"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseJournal(text)
+        }
+        onExited: (code, status) => root.loadingJournal = false
+    }
+}

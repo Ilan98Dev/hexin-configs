@@ -72,6 +72,15 @@ Singleton {
     readonly property string minus: "\uf068"
     readonly property string keyboard: "\uf11c"
 
+    // System / maintenance surfaces.
+    readonly property string download: "\uf019"
+    readonly property string system: "\uf109"
+    readonly property string warning: "\uf071"
+    readonly property string snapshot: "\uf0c7"
+    readonly property string journal: "\uf0f6"
+    readonly property string pkg: "\uf187"
+    readonly property string backup: "\uf0a0"
+
     // Friendly names the shell uses for its own notifications, mapped onto
     // icons the desktop theme actually ships.
     readonly property var iconAliases: ({

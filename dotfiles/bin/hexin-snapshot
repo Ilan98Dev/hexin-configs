@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# hexin-snapshot — create a read-only Btrfs snapshot of the root subvolume.
+#
+# The installed system mounts the separate @snapshots subvolume at
+# /.snapshots. Keeping snapshots there (instead of in a directory inside @)
+# avoids nesting every older snapshot inside the next one.
+#
+#   hexin-snapshot              create one (root, or via pkexec)
+#   hexin-snapshot --list       list existing snapshots
+#
+# HEXIN_SNAPSHOT_DIR overrides the destination.
+set -euo pipefail
+
+SNAP_DIR="${HEXIN_SNAPSHOT_DIR:-/.snapshots}"
+
+usage() {
+  cat <<'EOF'
+Usage: hexin-snapshot [--list]
+
+Create a read-only Btrfs snapshot of / in /.snapshots.
+Run as root:  pkexec hexin-snapshot
+EOF
+}
+
+list_snapshots() {
+  if [[ -d "$SNAP_DIR" ]]; then
+    find "$SNAP_DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort -r
+  fi
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  --list)
+    list_snapshots
+    exit 0
+    ;;
+  "")
+    ;;
+  *)
+    echo "hexin-snapshot: unknown argument: $1" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
+if [[ "$(id -u)" -ne 0 ]]; then
+  echo "hexin-snapshot: root is required (run 'pkexec hexin-snapshot')" >&2
+  exit 1
+fi
+
+if ! command -v btrfs >/dev/null 2>&1; then
+  echo "hexin-snapshot: btrfs-progs is not installed" >&2
+  exit 1
+fi
+
+root_fs="$(findmnt -no FSTYPE / 2>/dev/null || true)"
+if [[ "$root_fs" != "btrfs" ]]; then
+  echo "hexin-snapshot: / is ${root_fs:-unknown}, not btrfs" >&2
+  exit 1
+fi
+
+if [[ ! -d "$SNAP_DIR" ]]; then
+  install -d -m 0755 "$SNAP_DIR"
+fi
+
+# Snapshotting into a plain directory inside / would put the snapshot inside
+# the next snapshot. The installer mounts @snapshots here, so insist on it.
+if ! btrfs subvolume show "$SNAP_DIR" >/dev/null 2>&1; then
+  echo "hexin-snapshot: $SNAP_DIR is not a Btrfs subvolume" >&2
+  echo "hexin-snapshot: set HEXIN_SNAPSHOT_DIR to the @snapshots mount (normally /.snapshots)" >&2
+  exit 1
+fi
+
+stamp="$(date +%Y-%m-%d_%H-%M-%S)"
+dest="$SNAP_DIR/$stamp"
+suffix=1
+while [[ -e "$dest" ]]; do
+  dest="$SNAP_DIR/${stamp}-$suffix"
+  suffix=$((suffix + 1))
+done
+
+btrfs subvolume snapshot -r / "$dest" >/dev/null
+echo "Created snapshot: $dest"

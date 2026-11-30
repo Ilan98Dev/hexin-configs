@@ -33,7 +33,7 @@
         "leftOrder": "launcher,workspaces,windowTitle",
         "margin": 6,
         "position": "top",
-        "rightOrder": "media,tray,stats,status,recording,notifications",
+        "rightOrder": "media,tray,stats,status,updates,recording,notifications",
         "showBattery": true,
         "showBluetooth": true,
         "showLauncher": true,
@@ -44,6 +44,7 @@
         "showStats": false,
         "showStatus": true,
         "showTray": true,
+        "showUpdates": true,
         "showVolume": true,
         "showWindowTitle": true,
         "showWorkspaces": true,
@@ -61,11 +62,36 @@
         "showTiles": true,
         "width": 400
     },
+    "desktop": {
+        "clock24h": true,
+        "clockSeconds": false,
+        "enabled": true,
+        "opacity": 0.94,
+        "position": "bottom-right",
+        "scale": 1.0,
+        "showBattery": true,
+        "showClock": true,
+        "showDate": true,
+        "showMedia": true,
+        "showStats": true
+    },
     "general": {
         "osd": true,
         "osdTimeout": 1500,
         "weekStartsMonday": true,
         "welcomeSeen": false
+    },
+    "hexinAgent": {
+        "commands": true,
+        "enabled": true,
+        "files": true,
+        "mouse": true,
+        "packages": true,
+        "projects": true,
+        "screenshots": true,
+        "systemErrors": true,
+        "web": true,
+        "weeklyUpdates": true
     },
     "hyprland": {
         "accentBorders": true,
@@ -93,17 +119,24 @@
         "timeout": 6,
         "width": 360
     },
-    "hexinAgent": {
-        "commands": true,
-        "enabled": true,
-        "files": true,
-        "mouse": true,
-        "packages": true,
-        "projects": true,
-        "screenshots": true,
-        "systemErrors": true,
-        "web": true,
-        "weeklyUpdates": true
+    "power": {
+        "batteryAlerts": true,
+        "batteryCritical": 10,
+        "batteryWarning": 25,
+        "dimAfter": 150,
+        "idleDim": true,
+        "idleLock": true,
+        "idleScreenOff": true,
+        "idleSuspend": true,
+        "lockAfter": 300,
+        "manageIdle": false,
+        "screenOffAfter": 330,
+        "suspendAfter": 1800
+    },
+    "system": {
+        "showUpdateBadge": true,
+        "updateIntervalHours": 6,
+        "updateNotifications": true
     },
     "wallpaper": {
         "dim": 0.35,

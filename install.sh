@@ -300,7 +300,7 @@ cat <<EOF
 ${B}Done.${N}
 
   Configs      ~/.config/quickshell/hexin, ~/.config/hypr, ~/.config/hexin
-  Scripts      ~/.local/bin/hexin-theme-sync, hexin-matugen-apply
+  Scripts      ~/.local/bin/hexin-theme-sync, hexin-matugen-apply, hexin-snapshot, hexin-diagnostics
   Backups      $BACKUP_SUMMARY
 
   ${B}Next${N}

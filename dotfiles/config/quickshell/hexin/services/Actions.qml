@@ -19,6 +19,21 @@ Singleton {
             Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
+    // Run a command in the configured terminal. Used by the System page for
+    // `hexin update`, `hexin doctor` and the journal: those are interactive
+    // (they may ask for a sudo password or want to page), so a detached
+    // process would hide them. The command is passed as $1, never spliced into
+    // shell text, so quotes and semicolons in it stay literal.
+    function runInTerminal(cmd) {
+        const term = String(Config.apps.terminal || "").trim();
+        if (term === "") {
+            Notifs.notify("No terminal configured", "Set one in Settings → Commands.", "dialog-warning");
+            return false;
+        }
+        Quickshell.execDetached(["sh", "-c", term + ' -e sh -c "$1"', "sh", String(cmd)]);
+        return true;
+    }
+
     function notify(title, body, icon) {
         Notifs.notify(title, body, icon);
     }

@@ -56,6 +56,21 @@ LazyLoader {
                 glyph: Icons.terminal
             },
             {
+                key: "system",
+                name: "System",
+                glyph: Icons.system
+            },
+            {
+                key: "desktop",
+                name: "Desktop",
+                glyph: Icons.desktop
+            },
+            {
+                key: "power",
+                name: "Power",
+                glyph: Icons.leaf
+            },
+            {
                 key: "general",
                 name: "General",
                 glyph: Icons.cog
@@ -256,6 +271,9 @@ LazyLoader {
                     ControlPage {}
                     HyprPage {}
                     AppsPage {}
+                    SystemPage {}
+                    DesktopPage {}
+                    PowerPage {}
                     GeneralPage {}
                 }
             }

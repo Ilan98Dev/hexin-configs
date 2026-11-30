@@ -33,9 +33,12 @@ Singleton {
     property alias notifications: adapter.notifications
     property alias controlPanel: adapter.controlPanel
     property alias wallpaper: adapter.wallpaper
+    property alias desktop: adapter.desktop
     property alias hyprland: adapter.hyprland
     property alias apps: adapter.apps
     property alias general: adapter.general
+    property alias system: adapter.system
+    property alias power: adapter.power
     property alias hexinAgent: adapter.hexinAgent
 
     function resetAll() {
@@ -138,11 +141,14 @@ Singleton {
                 // The bar's REC/stop pill. It only appears while recording;
                 // this flag and the arrange strip control whether and where.
                 property bool showRecording: true
+                // Appears only while the System service reports pending
+                // package updates, so a fully up-to-date bar stays quiet.
+                property bool showUpdates: true
                 property bool clock24h: true
                 property bool clockSeconds: false
                 property string dateFormat: "ddd d MMM"
                 property string leftOrder: "launcher,workspaces,windowTitle"
-                property string rightOrder: "media,tray,stats,status,recording,notifications"
+                property string rightOrder: "media,tray,stats,status,updates,recording,notifications"
                 property string centerOrder: "clock"
             }
 
@@ -174,6 +180,23 @@ Singleton {
                 property real dim: 0.35        // 0..0.8 scrim over image wallpapers
                 // Folder the SUPER + W wallpaper picker lists. `~` is expanded.
                 property string folder: "~/Pictures/Wallpapers"
+            }
+
+            // Desktop widgets drawn on their own layer between the wallpaper
+            // and normal windows. Purely informational: the surface is
+            // click-through, so it never steals a click from the desktop.
+            property JsonObject desktop: JsonObject {
+                property bool enabled: true
+                property string position: "bottom-right" // bottom-right | bottom-left | top-right | top-left
+                property bool showClock: true
+                property bool showDate: true
+                property bool showStats: true
+                property bool showMedia: true
+                property bool showBattery: true
+                property bool clock24h: true
+                property bool clockSeconds: false
+                property real scale: 1.0
+                property real opacity: 0.94
             }
 
             property JsonObject hyprland: JsonObject {
@@ -218,6 +241,32 @@ Singleton {
                 // First-run tour. Set once the welcome screen is dismissed;
                 // Settings > General can show it again.
                 property bool welcomeSeen: false
+            }
+
+            // Settings > System. The update checker is the same one the
+            // `hexin update --check` command uses (repo + AUR + Flatpak).
+            property JsonObject system: JsonObject {
+                property bool updateNotifications: true
+                property int updateIntervalHours: 6
+                property bool showUpdateBadge: true
+            }
+
+            // Settings > Power. Idle timers are only written when
+            // `manageIdle` is on, so a hand-written hypridle.conf is never
+            // overwritten by accident.
+            property JsonObject power: JsonObject {
+                property bool batteryAlerts: true
+                property int batteryWarning: 25
+                property int batteryCritical: 10
+                property bool manageIdle: false
+                property bool idleDim: true
+                property int dimAfter: 150
+                property bool idleLock: true
+                property int lockAfter: 300
+                property bool idleScreenOff: true
+                property int screenOffAfter: 330
+                property bool idleSuspend: true
+                property int suspendAfter: 1800
             }
 
             // Settings > HexinAgent. These are policy switches, not provider

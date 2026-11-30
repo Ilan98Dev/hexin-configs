@@ -200,6 +200,7 @@ Variants {
                             if (itemId === "tray") return Config.bar.showTray && SystemTray.items.values.length > 0;
                             if (itemId === "stats") return Config.bar.showStats;
                             if (itemId === "status") return Config.bar.showStatus && (Config.bar.showVolume || Config.bar.showNetwork || Config.bar.showBluetooth || Config.bar.showBattery);
+                            if (itemId === "updates") return Config.bar.showUpdates && Config.system.showUpdateBadge && System.updateCount > 0;
                             if (itemId === "recording") return Config.bar.showRecording && Recorder.recording;
                             if (itemId === "notifications") return Config.bar.showNotifications;
                             return true;
@@ -209,6 +210,7 @@ Variants {
                             if (itemId === "tray") return trayComp;
                             if (itemId === "stats") return statsComp;
                             if (itemId === "status") return statusComp;
+                            if (itemId === "updates") return updatesComp;
                             if (itemId === "recording") return recordingComp;
                             if (itemId === "notifications") return notifComp;
                             return null;
@@ -277,6 +279,28 @@ Variants {
                         }
                         Txt {
                             text: Math.round(SysStats.mem * 100) + "%"
+                        }
+                    }
+                }
+
+                Component {
+                    id: updatesComp
+                    Pill {
+                        solid: true
+                        onClicked: {
+                            Panels.settingsPage = "system";
+                            Panels.openSettings();
+                        }
+
+                        Glyph {
+                            text: Icons.download
+                            color: Theme.yellow
+                            font.pixelSize: Theme.fontSmall + 2
+                        }
+                        Txt {
+                            text: System.updateCount > 99 ? "99+" : System.updateCount
+                            color: Theme.yellow
+                            font.bold: true
                         }
                     }
                 }
