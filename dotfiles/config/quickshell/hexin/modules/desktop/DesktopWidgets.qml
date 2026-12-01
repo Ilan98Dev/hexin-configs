@@ -22,7 +22,7 @@ Variants {
         readonly property string pos: Config.desktop.position
         readonly property bool isTop: pos.startsWith("top")
         readonly property bool isLeft: pos.endsWith("left")
-        readonly property int scale: Math.max(0.6, Config.desktop.scale)
+        readonly property real scale: Math.max(0.6, Config.desktop.scale)
 
         screen: modelData
         visible: Config.desktop.enabled

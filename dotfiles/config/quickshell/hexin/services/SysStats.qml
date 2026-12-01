@@ -21,7 +21,8 @@ Singleton {
     property real prevTotal: 0
 
     readonly property bool wanted: Config.bar.showStats || Panels.active === "control" ||
-        Panels.settingsOpen || (Config.desktop.enabled && Config.desktop.showStats)
+        Panels.settingsOpen || (Config.desktop.enabled && Config.desktop.showStats) ||
+        (Actions.gameMode && Config.bar.showGameMode)
 
     function gb(bytes) {
         return (bytes / 1073741824).toFixed(1) + " GB";

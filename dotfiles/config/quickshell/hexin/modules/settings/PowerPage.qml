@@ -40,6 +40,17 @@ SettingsPage {
         }
     }
 
+    SettingRow {
+        title: "Performance boost in Game Mode"
+        description: Power.hasProfiles ? "Switch to the Performance profile while Game Mode is active, then restore the previous profile when it turns off." : "Requires power-profiles-daemon."
+
+        Toggle {
+            checked: Config.power.gameBoost
+            enabled: Power.hasProfiles
+            onToggled: v => Config.power.gameBoost = v
+        }
+    }
+
     SectionLabel {
         text: "Battery"
     }

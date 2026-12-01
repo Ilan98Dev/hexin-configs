@@ -56,6 +56,8 @@ Singleton {
     property var backups: []
     property bool loadingJournal: false
     property bool snapshotPending: false
+    property string lastExportPath: ""
+    property string configTransferStatus: ""
 
     // Last count we announced, so a repeated check at the same number stays
     // quiet. Reset to 0 when the machine is fully updated.
@@ -136,6 +138,43 @@ Singleton {
         if (diagProc.running)
             return;
         diagProc.running = true;
+    }
+
+    function exportSettings(destPath) {
+        if (exportProc.running)
+            return;
+        const stamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_HHmmss");
+        const dst = (destPath && String(destPath).trim() !== "") ? String(destPath).trim() : ("~/hexin-settings-" + stamp + ".json");
+        exportProc.command = [
+            "sh", "-c",
+            'src="$1"; dst="$2"; case "$dst" in "~/"*) dst="$HOME/${dst#~/}";; "~") dst="$HOME";; esac; ' +
+            '[ -f "$src" ] || { echo "Settings file not found: $src" >&2; exit 1; }; ' +
+            'mkdir -p "$(dirname "$dst")" && cp "$src" "$dst.hexin-tmp" && mv "$dst.hexin-tmp" "$dst" && printf "%s\\n" "$dst"',
+            "sh", Config.path, dst
+        ];
+        exportProc.running = true;
+    }
+
+    function importSettings(srcPath) {
+        if (importProc.running)
+            return;
+        const src = String(srcPath || "").trim();
+        if (src === "") {
+            configTransferStatus = "Enter a file path to import.";
+            return;
+        }
+        importProc.command = [
+            "sh", "-c",
+            'src="$1"; dst="$2"; case "$src" in "~/"*) src="$HOME/${src#~/}";; "~") src="$HOME";; esac; ' +
+            '[ -f "$src" ] || { echo "File not found: $src" >&2; exit 1; }; ' +
+            'python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict)" "$src" || ' +
+            '{ echo "Not a valid Hexin JSON settings object" >&2; exit 1; }; ' +
+            'mkdir -p "$(dirname "$dst")"; ' +
+            '[ -f "$dst" ] && cp -f "$dst" "$dst.pre-import"; ' +
+            'cp "$src" "$dst.hexin-tmp" && mv "$dst.hexin-tmp" "$dst" && printf "%s\\n" "$src"',
+            "sh", src, Config.path
+        ];
+        importProc.running = true;
     }
 
     // ───────────── parsing ─────────────
@@ -468,5 +507,60 @@ Singleton {
             else
                 Notifs.notify("Diagnostics failed", "hexin-diagnostics or wl-copy is missing.", "dialog-warning");
         }
+    }
+
+    Process {
+        id: exportProc
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const p = text.trim();
+                if (p !== "") {
+                    root.lastExportPath = p;
+                    root.configTransferStatus = "Exported to " + p;
+                }
+            }
+        }
+        stderr: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const err = text.trim();
+                if (err !== "")
+                    root.configTransferStatus = err;
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 0)
+                Notifs.notify("Settings exported", root.lastExportPath || "Saved settings bundle", "document-save");
+            else
+                Notifs.notify("Export failed", root.configTransferStatus || "Could not write settings file.", "dialog-warning");
+        }
+    }
+
+    Process {
+        id: importProc
+        stderr: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const err = text.trim();
+                if (err !== "")
+                    root.configTransferStatus = err;
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 0) {
+                root.configTransferStatus = "Imported settings — reloading shell…";
+                Notifs.notify("Settings imported", "Backup saved to settings.json.pre-import. Reloading shell.", "document-open");
+                importReloadTimer.restart();
+            } else {
+                Notifs.notify("Import failed", root.configTransferStatus || "Could not import settings file.", "dialog-warning");
+            }
+        }
+    }
+
+    Timer {
+        id: importReloadTimer
+        interval: 350
+        onTriggered: Quickshell.reload(false)
     }
 }

@@ -58,9 +58,14 @@ check "desktop widgets shipped" '[ -f "$FAKE/.config/quickshell/hexin/modules/de
 check "system service shipped" '[ -f "$FAKE/.config/quickshell/hexin/services/System.qml" ]'
 check "shipped settings include system + power + desktop" 'grep -q "\"updateIntervalHours\"" "$FAKE/.config/hexin/settings.json" && grep -q "\"batteryWarning\"" "$FAKE/.config/hexin/settings.json" && grep -q "\"showStats\"" "$FAKE/.config/hexin/settings.json"'
 check "bar ships the update pill" 'grep -q "\"showUpdates\"" "$FAKE/.config/hexin/settings.json" && grep -q "id: \"updates\"" "$FAKE/.config/quickshell/hexin/config/BarItems.qml"'
-check "settings power configured" 'grep -q "\"power\":" "$FAKE/.config/hexin/settings.json"'
+check "bar ships styles and game mode pill" 'grep -q "\"style\": \"solid\"" "$FAKE/.config/hexin/settings.json" && grep -q "\"showGameMode\"" "$FAKE/.config/hexin/settings.json" && grep -q "id: \"gameMode\"" "$FAKE/.config/quickshell/hexin/config/BarItems.qml"'
+check "monitors lua supports SETTINGS.monitors" 'grep -q "SETTINGS.monitors" "$FAKE/.config/hypr/hexin/20-monitors.lua" && grep -q "\"manageMonitors\"" "$FAKE/.config/hexin/settings.json"'
+check "desktop widgets use fractional scale" 'grep -q "readonly property real scale" "$FAKE/.config/quickshell/hexin/modules/desktop/DesktopWidgets.qml"'
+check "settings json is valid json" 'python3 -m json.tool "$FAKE/.config/hexin/settings.json" >/dev/null'
+check "settings power configured" 'grep -q "\"power\":" "$FAKE/.config/hexin/settings.json" && grep -q "\"gameBoost\"" "$FAKE/.config/hexin/settings.json"'
 check "settings desktop configured" 'grep -q "\"desktop\":" "$FAKE/.config/hexin/settings.json"'
 check "settings system configured" 'grep -q "\"system\":" "$FAKE/.config/hexin/settings.json"'
+check "zero hyprunity references in deliverables" '! grep -riq "hyprunity" "$FAKE/.config/quickshell/hexin" "$FAKE/.config/hypr" "$FAKE/.config/hexin" "$FAKE/.local/bin"'
 
 echo "== reinstall over user files"
 mkdir -p "$FAKE/.config/quickshell/hexin/modules/panels"

@@ -46,6 +46,30 @@ SettingsPage {
     }
 
     SettingRow {
+        title: "Style"
+        description: "Solid fills the whole bar; Islands floats each section separately; Minimal sits flush with a hairline edge."
+
+        Segmented {
+            options: [
+                {
+                    label: "Solid",
+                    value: "solid"
+                },
+                {
+                    label: "Islands",
+                    value: "islands"
+                },
+                {
+                    label: "Minimal",
+                    value: "minimal"
+                }
+            ]
+            current: Config.bar.style
+            onSelected: v => Config.bar.style = v
+        }
+    }
+
+    SettingRow {
         title: "Position"
 
         Segmented {
@@ -255,6 +279,15 @@ SettingsPage {
         Toggle {
             checked: Config.bar.showNotifications
             onToggled: v => Config.bar.showNotifications = v
+        }
+    }
+    SettingRow {
+        title: "Game mode pill"
+        description: "Shown while Game Mode is active. Click to exit, right-click to cycle power profile."
+
+        Toggle {
+            checked: Config.bar.showGameMode
+            onToggled: v => Config.bar.showGameMode = v
         }
     }
 }

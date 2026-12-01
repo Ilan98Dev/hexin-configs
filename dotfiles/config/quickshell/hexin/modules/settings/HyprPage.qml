@@ -5,8 +5,12 @@ import qs.services
 import qs.components
 
 SettingsPage {
+    id: page
+
     title: "Hyprland"
     subtitle: "Tune the compositor from here. Changes apply live and are saved to the file hyprland.lua loads."
+
+    Component.onCompleted: Hypr.refreshMonitors()
 
     SettingRow {
         title: "Manage from hexin"
@@ -203,6 +207,130 @@ SettingsPage {
             onToggled: v => {
                 Config.hyprland.accentBorders = v;
                 Hypr.apply("accentBorders", v);
+            }
+        }
+    }
+
+    SectionLabel {
+        text: "Displays"
+    }
+
+    SettingRow {
+        title: "Manage displays from Hexin"
+        description: "Save display scales and layouts into settings.lua so 20-monitors.lua restores them on reload."
+
+        Toggle {
+            checked: Config.hyprland.manageMonitors
+            onToggled: v => {
+                Config.hyprland.manageMonitors = v;
+                if (v)
+                    Hypr.writeConf();
+            }
+        }
+    }
+
+    SettingRow {
+        visible: Hypr.monitors.length > 1
+        title: "Multi-display layout"
+        description: "Arrange connected monitors relative to the primary display."
+
+        RowLayout {
+            spacing: 6
+
+            ActionButton {
+                label: "Extend right"
+                onClicked: Hypr.applyDisplayLayout("extend-right")
+            }
+            ActionButton {
+                label: "Extend left"
+                onClicked: Hypr.applyDisplayLayout("extend-left")
+            }
+            ActionButton {
+                label: "Primary only"
+                onClicked: Hypr.applyDisplayLayout("primary")
+            }
+            ActionButton {
+                label: "External only"
+                onClicked: Hypr.applyDisplayLayout("external")
+            }
+        }
+    }
+
+    Card {
+        Layout.fillWidth: true
+        spacing: 8
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            Txt {
+                text: Hypr.monitors.length > 0 ? Hypr.monitors.length + " connected display(s)" : (Hypr.active ? "No displays reported" : "Displays require a running Hyprland session")
+                color: Theme.subtext
+                Layout.fillWidth: true
+            }
+            ActionButton {
+                label: Hypr.loadingMonitors ? "Scanning…" : "Refresh"
+                glyph: Icons.refresh
+                enabled: Hypr.active && !Hypr.loadingMonitors
+                onClicked: Hypr.refreshMonitors()
+            }
+        }
+
+        Repeater {
+            model: Hypr.monitors
+
+            ColumnLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 6
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: Theme.border
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+
+                        Txt {
+                            text: modelData.name + (modelData.focused ? " · primary" : "") + (modelData.disabled ? " · off" : "")
+                            font.bold: true
+                        }
+                        Txt {
+                            text: modelData.disabled
+                                ? (modelData.description || "Disabled output")
+                                : (modelData.width + "×" + modelData.height + " @ " + Math.round(modelData.refreshRate) + " Hz · pos " + modelData.x + "," + modelData.y)
+                            color: Theme.subtext
+                            font.pixelSize: Theme.fontSmall
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    Segmented {
+                        enabled: Hypr.active && !modelData.disabled
+                        options: [
+                            { label: "1×", value: "1" },
+                            { label: "1.25×", value: "1.25" },
+                            { label: "1.5×", value: "1.5" },
+                            { label: "2×", value: "2" }
+                        ]
+                        current: String(Math.round((modelData.scale || 1) * 100) / 100)
+                        onSelected: v => Hypr.setMonitorScale(modelData.name, parseFloat(v))
+                    }
+
+                    Toggle {
+                        visible: Hypr.monitors.length > 1
+                        checked: !modelData.disabled
+                        onToggled: v => Hypr.setMonitorEnabled(modelData.name, v)
+                    }
+                }
             }
         }
     }

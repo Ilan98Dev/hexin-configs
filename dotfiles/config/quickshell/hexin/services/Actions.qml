@@ -13,6 +13,7 @@ Singleton {
     property bool caffeine: false
     property bool gameMode: false
     property var _gamePrev: ({})
+    property string _gamePrevProfile: ""
 
     function sh(cmd) {
         if (cmd && cmd.trim() !== "")
@@ -148,6 +149,12 @@ Singleton {
             // Config.appearance.animations here used to persist: a crash or
             // logout while game mode was on left animations disabled for good.
             Theme.motionPaused = true;
+            if (Config.power.gameBoost && Power.hasProfiles) {
+                _gamePrevProfile = Power.profileKey;
+                Power.setProfile("performance");
+            } else {
+                _gamePrevProfile = "";
+            }
             Hypr.applyRuntime({
                 animations: { enabled: false },
                 decoration: {
@@ -175,6 +182,9 @@ Singleton {
             Config.hyprland.activeOpacity = p.activeOpacity !== undefined ? p.activeOpacity : Config.hyprland.activeOpacity;
             Config.hyprland.inactiveOpacity = p.inactiveOpacity !== undefined ? p.inactiveOpacity : Config.hyprland.inactiveOpacity;
             Theme.motionPaused = false;
+            if (_gamePrevProfile !== "" && Power.hasProfiles)
+                Power.setProfile(_gamePrevProfile);
+            _gamePrevProfile = "";
             Hypr.reapply();
             Notifs.notify("Game mode", "Previous settings restored", "gamepad");
             _gamePrev = {};

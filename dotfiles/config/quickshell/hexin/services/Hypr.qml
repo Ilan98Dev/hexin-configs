@@ -57,6 +57,10 @@ Singleton {
     /// Last values read back from the compositor (see refresh()).
     property var state: ({})
 
+    /// Connected/known outputs read from `hyprctl monitors all -j`.
+    property var monitors: []
+    property bool loadingMonitors: false
+
     // ── applying ─────────────────────────────────────────────────────
     function rgba(c) {
         const h = x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0");
@@ -101,6 +105,16 @@ Singleton {
     function toLua(obj, depth) {
         const pad = "    ".repeat(depth);
         const inner = "    ".repeat(depth + 1);
+        if (Array.isArray(obj)) {
+            if (obj.length === 0)
+                return "{}";
+            const items = obj.map(v => {
+                if (v !== null && typeof v === "object")
+                    return inner + toLua(v, depth + 1);
+                return inner + luaValue(v);
+            });
+            return "{\n" + items.join(",\n") + "\n" + pad + "}";
+        }
         const rows = [];
         for (const k of Object.keys(obj)) {
             const v = obj[k];
@@ -349,6 +363,9 @@ Singleton {
             shadow_range: h.shadowRange,
             shadow_power: h.shadowPower
         };
+        const savedMons = savedMonitors();
+        if (h.manageMonitors && savedMons.length > 0)
+            o.monitors = savedMons;
 
         const L = [];
         L.push("-- =====================================================================");
@@ -408,5 +425,163 @@ Singleton {
         }
         onStarted: root.flushConf()
         onExited: root.startConfWrite()
+    }
+
+    // ── monitors / display profiles ──────────────────────────────────
+    function savedMonitors() {
+        try {
+            const parsed = JSON.parse(Config.hyprland.monitorsJson || "[]");
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function refreshMonitors() {
+        if (!active || monitorsProc.running)
+            return;
+        loadingMonitors = true;
+        monitorsProc.running = true;
+    }
+
+    function parseMonitors(text) {
+        try {
+            const arr = JSON.parse(String(text).trim() || "[]");
+            if (!Array.isArray(arr)) {
+                monitors = [];
+                return;
+            }
+            monitors = arr.map(m => ({
+                name: String(m.name || ""),
+                description: String(m.description || ""),
+                width: Number(m.width || 0),
+                height: Number(m.height || 0),
+                refreshRate: Number(m.refreshRate || 60),
+                x: Number(m.x || 0),
+                y: Number(m.y || 0),
+                scale: Number(m.scale || 1),
+                disabled: Boolean(m.disabled),
+                focused: Boolean(m.focused)
+            })).filter(m => m.name !== "");
+        } catch (e) {
+            monitors = [];
+        }
+    }
+
+    function ruleFromMonitor(m) {
+        if (m.disabled)
+            return { output: m.name, disabled: true };
+        return {
+            output: m.name,
+            mode: "preferred",
+            position: (m.x !== undefined && m.y !== undefined) ? (m.x + "x" + m.y) : "auto",
+            scale: Math.round((m.scale || 1) * 100) / 100
+        };
+    }
+
+    function applyMonitorRules(rules) {
+        if (!Array.isArray(rules) || rules.length === 0)
+            return;
+        for (let i = 0; i < rules.length; i++)
+            enqueue("hl.monitor(" + toLua(rules[i], 0) + ")");
+        Config.hyprland.monitorsJson = JSON.stringify(rules);
+        if (Config.hyprland.manageMonitors)
+            writeConf();
+        monitorRefreshTimer.restart();
+    }
+
+    function setMonitorScale(name, scale) {
+        const s = Math.round(Number(scale) * 100) / 100;
+        const saved = savedMonitors();
+        const rules = monitors.map(m => {
+            const existing = saved.find(r => r.output === m.name);
+            const r = existing ? Object.assign({}, existing) : ruleFromMonitor(m);
+            if (m.name === name) {
+                delete r.disabled;
+                r.mode = r.mode || "preferred";
+                r.position = r.position || (m.x + "x" + m.y);
+                r.scale = s;
+            }
+            return r;
+        });
+        applyMonitorRules(rules);
+    }
+
+    function setMonitorEnabled(name, enabled) {
+        const activeCount = monitors.filter(m => !m.disabled).length;
+        if (!enabled && activeCount <= 1)
+            return;
+        const saved = savedMonitors();
+        const rules = monitors.map(m => {
+            const existing = saved.find(r => r.output === m.name);
+            const r = existing ? Object.assign({}, existing) : ruleFromMonitor(m);
+            if (m.name === name) {
+                if (enabled) {
+                    return {
+                        output: name,
+                        mode: "preferred",
+                        position: "auto",
+                        scale: (existing && existing.scale) ? existing.scale : (m.scale || 1)
+                    };
+                }
+                return { output: name, disabled: true };
+            }
+            return r;
+        });
+        applyMonitorRules(rules);
+    }
+
+    function applyDisplayLayout(preset) {
+        if (monitors.length === 0)
+            return;
+        if (monitors.length === 1) {
+            const only = monitors[0];
+            applyMonitorRules([{ output: only.name, mode: "preferred", position: "0x0", scale: only.scale || 1 }]);
+            return;
+        }
+        const primary = monitors.find(m => m.name.startsWith("eDP")) || monitors[0];
+        const secondary = monitors.find(m => m.name !== primary.name) || monitors[1];
+        const pScale = primary.scale || 1;
+        const sScale = secondary.scale || 1;
+        const pLogicalW = Math.max(640, Math.round((primary.width || 1920) / pScale));
+        const sLogicalW = Math.max(640, Math.round((secondary.width || 1920) / sScale));
+        const rules = [];
+
+        if (preset === "primary") {
+            rules.push({ output: primary.name, mode: "preferred", position: "0x0", scale: pScale });
+            for (const m of monitors)
+                if (m.name !== primary.name)
+                    rules.push({ output: m.name, disabled: true });
+        } else if (preset === "external") {
+            rules.push({ output: secondary.name, mode: "preferred", position: "0x0", scale: sScale });
+            for (const m of monitors)
+                if (m.name !== secondary.name)
+                    rules.push({ output: m.name, disabled: true });
+        } else if (preset === "extend-left") {
+            rules.push({ output: secondary.name, mode: "preferred", position: "0x0", scale: sScale });
+            rules.push({ output: primary.name, mode: "preferred", position: sLogicalW + "x0", scale: pScale });
+        } else {
+            // Default: extend-right
+            rules.push({ output: primary.name, mode: "preferred", position: "0x0", scale: pScale });
+            rules.push({ output: secondary.name, mode: "preferred", position: pLogicalW + "x0", scale: sScale });
+        }
+        applyMonitorRules(rules);
+    }
+
+    Process {
+        id: monitorsProc
+        command: ["hyprctl", "monitors", "all", "-j"]
+        running: false
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.parseMonitors(this.text)
+        }
+        onExited: root.loadingMonitors = false
+    }
+
+    Timer {
+        id: monitorRefreshTimer
+        interval: 350
+        onTriggered: root.refreshMonitors()
     }
 }

@@ -56,6 +56,13 @@ QtObject {
             section: "right"
         },
         {
+            id: "gameMode",
+            label: "Game mode",
+            glyph: "\uf11b",
+            flag: "showGameMode",
+            section: "right"
+        },
+        {
             id: "status",
             label: "Status cluster",
             glyph: "\uf012",

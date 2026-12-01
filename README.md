@@ -22,10 +22,15 @@ commands, install packages and diagnose crashes — always behind an approval ca
 
 ## Features
 
-- **Bar** — per monitor, top or bottom, floating or flush. Launcher, workspace dots,
-  window title, clock/calendar, MPRIS media controls, system tray with real menus,
-  CPU/RAM, and a volume · network · Bluetooth · battery · notification cluster.
-  Every item can be hidden or dragged into a different order in Settings → Bar.
+- **Bar** — per monitor, top or bottom, floating or flush, in **Solid**, **Islands**
+  or **Minimal** style. Launcher, workspace dots, window title, clock/calendar,
+  MPRIS media controls, system tray with real menus, CPU/RAM, pending update
+  badge, active Game Mode pill, and a volume · network · Bluetooth · battery ·
+  notification cluster. Every item can be hidden or dragged into a different
+  order in Settings → Bar.
+- **Display management** — inspect connected outputs, switch per-display scale
+  and multi-monitor layouts live (`hyprctl eval`), and optionally persist monitor
+  rules via `settings.lua` (`20-monitors.lua`) in Settings → Hyprland.
 - **Control centre** — volume/brightness/mic sliders, media, stats, night light,
   caffeine, game mode, screen recording and power actions.
 - **Notification daemon** — popups, a persistent notification centre, Do Not Disturb,
@@ -42,7 +47,8 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **Settings app** — appearance, wallpaper, bar layout, notifications, control centre,
   Hyprland decoration, commands, system dossier, power & idle management, desktop widgets, HexinAgent and general options. Changes apply live.
 - **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
-- **Power & idle management** — battery alerts (low/critical notifications), power profiles, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
+- **Power & idle management** — battery alerts (low/critical notifications), power profiles with optional Game Mode Performance boost, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
+- **Portable settings export & import** — export `settings.json` to a portable bundle and restore/validate imported settings in Settings → General.
 - **Desktop widgets** — click-through on-screen desktop widgets for clock, system metrics, battery and media playback.
 - **Spotlight with window switching & package actions** — switch directly to open windows, run commands, search files, evaluate maths, or quickly install packages via `pkg <name>` or `#<name>`.
 - **Theme presets** — Hexin, Catppuccin (Mocha/Latte), Tokyo Night, Gruvbox, Nord,

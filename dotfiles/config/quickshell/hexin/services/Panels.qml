@@ -17,7 +17,12 @@ Singleton {
     // page the user was on.
     property string settingsPage: ""
 
-    readonly property int barSize: Config.bar.enabled ? Config.bar.height + (Config.bar.floating ? Config.bar.margin * 2 : 0) : 0
+    readonly property int barSize: {
+        if (!Config.bar.enabled)
+            return 0;
+        const margin = Config.bar.style !== "minimal" && Config.bar.floating ? Config.bar.margin * 2 : 0;
+        return Config.bar.height + margin;
+    }
 
     function focusedScreen() {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";

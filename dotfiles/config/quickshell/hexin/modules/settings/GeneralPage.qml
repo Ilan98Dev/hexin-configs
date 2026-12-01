@@ -113,6 +113,31 @@ SettingsPage {
         }
     }
     SettingRow {
+        title: "Export settings"
+        description: System.configTransferStatus !== "" ? System.configTransferStatus : "Write a portable copy of settings.json to ~/hexin-settings-<date>.json (or set a path)."
+
+        RowLayout {
+            spacing: 8
+
+            Input {
+                id: transferPath
+                implicitWidth: 220
+                text: System.lastExportPath
+                placeholder: "~/hexin-settings.json"
+            }
+            ActionButton {
+                label: "Export"
+                glyph: Icons.snapshot
+                onClicked: System.exportSettings(transferPath.text)
+            }
+            ActionButton {
+                label: "Import"
+                glyph: Icons.backup
+                onClicked: System.importSettings(transferPath.text)
+            }
+        }
+    }
+    SettingRow {
         title: "Reset all settings"
         description: "Restore every option to its default and reload the shell."
 

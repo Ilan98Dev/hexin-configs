@@ -116,6 +116,7 @@ Singleton {
 
             property JsonObject bar: JsonObject {
                 property bool enabled: true
+                property string style: "solid"       // solid | islands | minimal
                 property string position: "top"      // top | bottom
                 property bool floating: true
                 property int height: 38
@@ -144,11 +145,13 @@ Singleton {
                 // Appears only while the System service reports pending
                 // package updates, so a fully up-to-date bar stays quiet.
                 property bool showUpdates: true
+                // Appears only while Game Mode is active.
+                property bool showGameMode: true
                 property bool clock24h: true
                 property bool clockSeconds: false
                 property string dateFormat: "ddd d MMM"
                 property string leftOrder: "launcher,workspaces,windowTitle"
-                property string rightOrder: "media,tray,stats,status,updates,recording,notifications"
+                property string rightOrder: "media,tray,stats,status,updates,gameMode,recording,notifications"
                 property string centerOrder: "clock"
             }
 
@@ -215,6 +218,8 @@ Singleton {
                 property bool shadow: true
                 property int shadowRange: 12
                 property int shadowPower: 3
+                property bool manageMonitors: false  // write monitors table into settings.lua
+                property string monitorsJson: "[]"   // saved monitor rules when manageMonitors is on
             }
 
             property JsonObject apps: JsonObject {
@@ -255,6 +260,7 @@ Singleton {
             // `manageIdle` is on, so a hand-written hypridle.conf is never
             // overwritten by accident.
             property JsonObject power: JsonObject {
+                property bool gameBoost: false
                 property bool batteryAlerts: true
                 property int batteryWarning: 25
                 property int batteryCritical: 10
