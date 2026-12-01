@@ -31,14 +31,14 @@ LazyLoader {
                 glyph: Icons.bars
             },
             {
+                key: "desktop",
+                name: "Desktop",
+                glyph: Icons.desktop
+            },
+            {
                 key: "notifications",
                 name: "Notifications",
                 glyph: Icons.bell
-            },
-            {
-                key: "hexinagent",
-                name: "HexinAgent",
-                glyph: Icons.star
             },
             {
                 key: "control",
@@ -56,19 +56,19 @@ LazyLoader {
                 glyph: Icons.terminal
             },
             {
-                key: "system",
-                name: "System",
-                glyph: Icons.system
-            },
-            {
-                key: "desktop",
-                name: "Desktop",
-                glyph: Icons.desktop
+                key: "hexinagent",
+                name: "HexinAgent",
+                glyph: Icons.star
             },
             {
                 key: "power",
                 name: "Power",
                 glyph: Icons.leaf
+            },
+            {
+                key: "system",
+                name: "System",
+                glyph: Icons.system
             },
             {
                 key: "general",
@@ -266,14 +266,14 @@ LazyLoader {
                     AppearancePage {}
                     WallpaperPage {}
                     BarPage {}
+                    DesktopPage {}
                     NotificationsPage {}
-                    HexinAgentPage {}
                     ControlPage {}
                     HyprPage {}
                     AppsPage {}
-                    SystemPage {}
-                    DesktopPage {}
+                    HexinAgentPage {}
                     PowerPage {}
+                    SystemPage {}
                     GeneralPage {}
                 }
             }
