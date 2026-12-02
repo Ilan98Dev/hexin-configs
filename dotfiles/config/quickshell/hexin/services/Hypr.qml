@@ -460,6 +460,9 @@ Singleton {
                 x: Number(m.x || 0),
                 y: Number(m.y || 0),
                 scale: Number(m.scale || 1),
+                transform: Number(m.transform || 0),
+                mirrorOf: String(m.mirrorOf || "none"),
+                availableModes: Array.isArray(m.availableModes) ? m.availableModes.map(String) : [],
                 disabled: Boolean(m.disabled),
                 focused: Boolean(m.focused)
             })).filter(m => m.name !== "");
@@ -471,12 +474,24 @@ Singleton {
     function ruleFromMonitor(m) {
         if (m.disabled)
             return { output: m.name, disabled: true };
-        return {
+        const r = {
             output: m.name,
             mode: "preferred",
             position: (m.x !== undefined && m.y !== undefined) ? (m.x + "x" + m.y) : "auto",
             scale: Math.round((m.scale || 1) * 100) / 100
         };
+        if (m.transform)
+            r.transform = m.transform;
+        if (m.mirrorOf && m.mirrorOf !== "none")
+            r.mirror = m.mirrorOf;
+        return r;
+    }
+
+    /// The saved rule for one output, if any. Unlike ruleFromMonitor() this
+    /// does not invent a default, so the Settings page can tell "Preferred"
+    /// apart from a mode the user picked.
+    function savedRule(name) {
+        return savedMonitors().find(r => r.output === name) || null;
     }
 
     function applyMonitorRules(rules) {
@@ -490,45 +505,118 @@ Singleton {
         monitorRefreshTimer.restart();
     }
 
-    function setMonitorScale(name, scale) {
-        const s = Math.round(Number(scale) * 100) / 100;
+    /// Build a rule for `m` at `position`, keeping the mode, scale and
+    /// transform already chosen for it (saved rule first, live monitor second).
+    function monitorRule(m, position) {
+        const saved = savedRule(m.name) || {};
+        const r = {
+            output: m.name,
+            mode: saved.mode || "preferred",
+            position: position,
+            scale: saved.scale !== undefined ? saved.scale : (m.scale || 1)
+        };
+        const t = saved.transform !== undefined ? saved.transform : m.transform;
+        if (t)
+            r.transform = t;
+        return r;
+    }
+
+    function scaleOf(m) {
+        const r = savedRule(m.name);
+        return (r && r.scale !== undefined) ? r.scale : (m.scale || 1);
+    }
+
+    function transformOf(m) {
+        const r = savedRule(m.name);
+        return (r && r.transform !== undefined) ? r.transform : (m.transform || 0);
+    }
+
+    /// Scaled width, swapped for 90°/270° transforms. Needed to place monitors
+    /// side by side without overlapping after a rotation.
+    function logicalWidth(m) {
+        const rotated = (transformOf(m) % 2) === 1;
+        const raw = rotated ? (m.height || 1080) : (m.width || 1920);
+        return Math.max(640, Math.round(raw / scaleOf(m)));
+    }
+
+    function updateMonitorRule(name, mutate) {
         const saved = savedMonitors();
         const rules = monitors.map(m => {
             const existing = saved.find(r => r.output === m.name);
             const r = existing ? Object.assign({}, existing) : ruleFromMonitor(m);
-            if (m.name === name) {
-                delete r.disabled;
-                r.mode = r.mode || "preferred";
-                r.position = r.position || (m.x + "x" + m.y);
-                r.scale = s;
-            }
+            if (m.name === name)
+                mutate(r, m);
             return r;
         });
         applyMonitorRules(rules);
+    }
+
+    function setMonitorScale(name, scale) {
+        const s = Math.round(Number(scale) * 100) / 100;
+        updateMonitorRule(name, (r, m) => {
+            delete r.disabled;
+            r.mode = r.mode || "preferred";
+            r.position = r.position || (m.x + "x" + m.y);
+            r.scale = s;
+        });
+    }
+
+    function setMonitorMode(name, mode) {
+        updateMonitorRule(name, (r, m) => {
+            delete r.disabled;
+            r.mode = mode || "preferred";
+            r.position = r.position || (m.x + "x" + m.y);
+            r.scale = r.scale !== undefined ? r.scale : Math.round((m.scale || 1) * 100) / 100;
+        });
+    }
+
+    function setMonitorTransform(name, transform) {
+        const t = Math.max(0, Math.min(7, Math.round(Number(transform) || 0)));
+        updateMonitorRule(name, (r, m) => {
+            delete r.disabled;
+            r.mode = r.mode || "preferred";
+            r.position = r.position || (m.x + "x" + m.y);
+            r.transform = t;
+        });
+    }
+
+    function setMonitorMirror(name, source) {
+        updateMonitorRule(name, (r, m) => {
+            delete r.disabled;
+            if (source) {
+                r.mode = r.mode || "preferred";
+                r.position = "0x0";
+                r.scale = r.scale !== undefined ? r.scale : Math.round((m.scale || 1) * 100) / 100;
+                r.mirror = source;
+            } else {
+                delete r.mirror;
+                // "auto" lets Hyprland place it beside the other outputs
+                // instead of leaving it stacked on top of the old source.
+                if (r.position === "0x0")
+                    r.position = "auto";
+            }
+        });
     }
 
     function setMonitorEnabled(name, enabled) {
         const activeCount = monitors.filter(m => !m.disabled).length;
         if (!enabled && activeCount <= 1)
             return;
-        const saved = savedMonitors();
-        const rules = monitors.map(m => {
-            const existing = saved.find(r => r.output === m.name);
-            const r = existing ? Object.assign({}, existing) : ruleFromMonitor(m);
-            if (m.name === name) {
-                if (enabled) {
-                    return {
-                        output: name,
-                        mode: "preferred",
-                        position: "auto",
-                        scale: (existing && existing.scale) ? existing.scale : (m.scale || 1)
-                    };
-                }
-                return { output: name, disabled: true };
+        updateMonitorRule(name, (r, m) => {
+            if (enabled) {
+                delete r.disabled;
+                r.mode = r.mode || "preferred";
+                r.position = "auto";
+                r.scale = r.scale !== undefined ? r.scale : Math.round((m.scale || 1) * 100) / 100;
+                if (r.transform === undefined && m.transform)
+                    r.transform = m.transform;
+            } else {
+                for (const k of Object.keys(r))
+                    if (k !== "output")
+                        delete r[k];
+                r.disabled = true;
             }
-            return r;
         });
-        applyMonitorRules(rules);
     }
 
     function applyDisplayLayout(preset) {
@@ -536,34 +624,42 @@ Singleton {
             return;
         if (monitors.length === 1) {
             const only = monitors[0];
-            applyMonitorRules([{ output: only.name, mode: "preferred", position: "0x0", scale: only.scale || 1 }]);
+            applyMonitorRules([monitorRule(only, "0x0")]);
             return;
         }
         const primary = monitors.find(m => m.name.startsWith("eDP")) || monitors[0];
         const secondary = monitors.find(m => m.name !== primary.name) || monitors[1];
-        const pScale = primary.scale || 1;
-        const sScale = secondary.scale || 1;
-        const pLogicalW = Math.max(640, Math.round((primary.width || 1920) / pScale));
-        const sLogicalW = Math.max(640, Math.round((secondary.width || 1920) / sScale));
+        const pLogicalW = logicalWidth(primary);
+        const sLogicalW = logicalWidth(secondary);
         const rules = [];
 
         if (preset === "primary") {
-            rules.push({ output: primary.name, mode: "preferred", position: "0x0", scale: pScale });
+            rules.push(monitorRule(primary, "0x0"));
             for (const m of monitors)
                 if (m.name !== primary.name)
                     rules.push({ output: m.name, disabled: true });
         } else if (preset === "external") {
-            rules.push({ output: secondary.name, mode: "preferred", position: "0x0", scale: sScale });
+            rules.push(monitorRule(secondary, "0x0"));
             for (const m of monitors)
                 if (m.name !== secondary.name)
                     rules.push({ output: m.name, disabled: true });
+        } else if (preset === "mirror") {
+            // The primary keeps its own rule; every other output mirrors it.
+            rules.push(monitorRule(primary, "0x0"));
+            for (const m of monitors) {
+                if (m.name === primary.name)
+                    continue;
+                const r = monitorRule(m, "0x0");
+                r.mirror = primary.name;
+                rules.push(r);
+            }
         } else if (preset === "extend-left") {
-            rules.push({ output: secondary.name, mode: "preferred", position: "0x0", scale: sScale });
-            rules.push({ output: primary.name, mode: "preferred", position: sLogicalW + "x0", scale: pScale });
+            rules.push(monitorRule(secondary, "0x0"));
+            rules.push(monitorRule(primary, sLogicalW + "x0"));
         } else {
             // Default: extend-right
-            rules.push({ output: primary.name, mode: "preferred", position: "0x0", scale: pScale });
-            rules.push({ output: secondary.name, mode: "preferred", position: pLogicalW + "x0", scale: sScale });
+            rules.push(monitorRule(primary, "0x0"));
+            rules.push(monitorRule(secondary, pLogicalW + "x0"));
         }
         applyMonitorRules(rules);
     }

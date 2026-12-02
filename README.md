@@ -28,9 +28,11 @@ commands, install packages and diagnose crashes — always behind an approval ca
   badge, active Game Mode pill, and a volume · network · Bluetooth · battery ·
   notification cluster. Every item can be hidden or dragged into a different
   order in Settings → Bar.
-- **Display management** — inspect connected outputs, switch per-display scale
-  and multi-monitor layouts live (`hyprctl eval`), and optionally persist monitor
-  rules via `settings.lua` (`20-monitors.lua`) in Settings → Hyprland.
+- **Display management** — inspect connected outputs, pick an exact resolution and
+  refresh rate (or `Preferred`), rotate in 90° steps, mirror another display,
+  and switch per-display scale or multi-monitor layouts live (`hyprctl eval`).
+  Monitor rules persist via `settings.lua` (`20-monitors.lua`) in
+  Settings → Hyprland.
 - **Control centre** — volume/brightness/mic sliders, media, stats, night light,
   caffeine, game mode, screen recording and power actions.
 - **Notification daemon** — popups, a persistent notification centre, Do Not Disturb,

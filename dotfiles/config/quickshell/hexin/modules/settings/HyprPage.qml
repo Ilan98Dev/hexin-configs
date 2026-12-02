@@ -12,6 +12,93 @@ SettingsPage {
 
     Component.onCompleted: Hypr.refreshMonitors()
 
+    readonly property var rotations: [
+        {
+            label: "0°",
+            value: "0"
+        },
+        {
+            label: "90°",
+            value: "1"
+        },
+        {
+            label: "180°",
+            value: "2"
+        },
+        {
+            label: "270°",
+            value: "3"
+        }
+    ]
+
+    function modeLabel(mode) {
+        const m = /^(\d+)x(\d+)@([\d.]+)Hz$/.exec(String(mode));
+        if (!m)
+            return String(mode);
+        return m[1] + "×" + m[2] + " @ " + (Math.round(parseFloat(m[3]) * 100) / 100) + " Hz";
+    }
+
+    function modeOptions(m) {
+        const out = [
+            {
+                label: "Preferred",
+                value: "preferred"
+            }
+        ];
+        const seen = {};
+        for (const raw of (m.availableModes || [])) {
+            if (seen[raw])
+                continue;
+            seen[raw] = true;
+            out.push({
+                label: modeLabel(raw),
+                value: raw
+            });
+        }
+        return out;
+    }
+
+    function currentMode(m) {
+        const r = Hypr.savedRule(m.name);
+        if (r && r.mode)
+            return r.mode;
+        // No saved rule yet: show the mode the compositor is actually using.
+        const modes = m.availableModes || [];
+        const exact = modes.find(x => {
+            const p = /^(\d+)x(\d+)@([\d.]+)Hz$/.exec(x);
+            return p && Number(p[1]) === m.width && Number(p[2]) === m.height && Math.abs(Number(p[3]) - Number(m.refreshRate || 0)) < 0.6;
+        });
+        return exact || "preferred";
+    }
+
+    function currentTransform(m) {
+        const r = Hypr.savedRule(m.name);
+        return (r && r.transform !== undefined) ? r.transform : (m.transform || 0);
+    }
+
+    function currentMirror(m) {
+        const r = Hypr.savedRule(m.name);
+        if (r && r.mirror)
+            return r.mirror;
+        return (m.mirrorOf && m.mirrorOf !== "none") ? m.mirrorOf : "";
+    }
+
+    function mirrorOptions(m) {
+        const out = [
+            {
+                label: "None",
+                value: ""
+            }
+        ];
+        for (const o of Hypr.monitors)
+            if (o.name !== m.name)
+                out.push({
+                    label: o.name,
+                    value: o.name
+                });
+        return out;
+    }
+
     SettingRow {
         title: "Manage from hexin"
         description: "When on, the controls below apply with hyprctl eval and save to " + Hypr.confPath + "."
@@ -253,6 +340,10 @@ SettingsPage {
                 label: "External only"
                 onClicked: Hypr.applyDisplayLayout("external")
             }
+            ActionButton {
+                label: "Mirror"
+                onClicked: Hypr.applyDisplayLayout("mirror")
+            }
         }
     }
 
@@ -329,6 +420,53 @@ SettingsPage {
                         visible: Hypr.monitors.length > 1
                         checked: !modelData.disabled
                         onToggled: v => Hypr.setMonitorEnabled(modelData.name, v)
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    visible: !modelData.disabled
+
+                    Txt {
+                        text: "Mode"
+                        color: Theme.subtext
+                        font.pixelSize: Theme.fontSmall + 1
+                    }
+                    Select {
+                        Layout.preferredWidth: 190
+                        options: page.modeOptions(modelData)
+                        current: page.currentMode(modelData)
+                        onSelected: v => Hypr.setMonitorMode(modelData.name, v)
+                    }
+
+                    Txt {
+                        text: "Rotation"
+                        color: Theme.subtext
+                        font.pixelSize: Theme.fontSmall + 1
+                    }
+                    Segmented {
+                        options: page.rotations
+                        current: String(page.currentTransform(modelData))
+                        onSelected: v => Hypr.setMonitorTransform(modelData.name, parseInt(v))
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    Txt {
+                        visible: Hypr.monitors.length > 1
+                        text: "Mirror"
+                        color: Theme.subtext
+                        font.pixelSize: Theme.fontSmall + 1
+                    }
+                    Select {
+                        visible: Hypr.monitors.length > 1
+                        Layout.preferredWidth: 120
+                        options: page.mirrorOptions(modelData)
+                        current: page.currentMirror(modelData)
+                        onSelected: v => Hypr.setMonitorMirror(modelData.name, v)
                     }
                 }
             }

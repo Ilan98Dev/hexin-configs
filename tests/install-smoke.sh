@@ -60,6 +60,8 @@ check "shipped settings include system + power + desktop" 'grep -q "\"updateInte
 check "bar ships the update pill" 'grep -q "\"showUpdates\"" "$FAKE/.config/hexin/settings.json" && grep -q "id: \"updates\"" "$FAKE/.config/quickshell/hexin/config/BarItems.qml"'
 check "bar ships styles and game mode pill" 'grep -q "\"style\": \"solid\"" "$FAKE/.config/hexin/settings.json" && grep -q "\"showGameMode\"" "$FAKE/.config/hexin/settings.json" && grep -q "id: \"gameMode\"" "$FAKE/.config/quickshell/hexin/config/BarItems.qml"'
 check "monitors lua supports SETTINGS.monitors" 'grep -q "SETTINGS.monitors" "$FAKE/.config/hypr/hexin/20-monitors.lua" && grep -q "\"manageMonitors\"" "$FAKE/.config/hexin/settings.json"'
+check "display mode picker shipped" '[ -f "$FAKE/.config/quickshell/hexin/components/Select.qml" ] && grep -q "Select {" "$FAKE/.config/quickshell/hexin/modules/settings/HyprPage.qml" && grep -q "availableModes" "$FAKE/.config/quickshell/hexin/services/Hypr.qml"'
+check "display rotation and mirror controls shipped" 'grep -q "setMonitorTransform" "$FAKE/.config/quickshell/hexin/services/Hypr.qml" && grep -q "setMonitorMirror" "$FAKE/.config/quickshell/hexin/services/Hypr.qml" && grep -q "applyDisplayLayout(\"mirror\")" "$FAKE/.config/quickshell/hexin/modules/settings/HyprPage.qml"'
 check "desktop widgets use fractional scale" 'grep -q "readonly property real scale" "$FAKE/.config/quickshell/hexin/modules/desktop/DesktopWidgets.qml"'
 check "settings json is valid json" 'python3 -m json.tool "$FAKE/.config/hexin/settings.json" >/dev/null'
 check "settings power configured" 'grep -q "\"power\":" "$FAKE/.config/hexin/settings.json" && grep -q "\"gameBoost\"" "$FAKE/.config/hexin/settings.json"'
