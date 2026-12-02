@@ -7,7 +7,7 @@ import qs.components
 Txt {
     readonly property var activeWindow: ToplevelManager.activeToplevel
 
-    text: activeWindow ? activeWindow.title : ""
+    text: activeWindow ? activeWindow.title : "Desktop"
     elide: Text.ElideRight
     color: Theme.subtext
     maximumLineCount: 1
