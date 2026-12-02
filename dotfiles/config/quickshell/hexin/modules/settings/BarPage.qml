@@ -283,7 +283,7 @@ SettingsPage {
     }
     SettingRow {
         title: "Game mode pill"
-        description: "Shown while Game Mode is active. Click to exit, right-click to cycle power profile."
+        description: "Shown while Game Mode is active. Click opens the Game Bar, middle-click exits, right-click cycles power profile."
 
         Toggle {
             checked: Config.bar.showGameMode

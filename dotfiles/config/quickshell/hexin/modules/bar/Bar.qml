@@ -357,14 +357,16 @@ Variants {
                     }
                 }
 
-                // Live Game Mode pill: left-click exits Game Mode, right-click
-                // cycles the active power profile.
+                // Live Game Mode pill: left-click toggles the Game Bar,
+                // middle-click exits Game Mode, right-click cycles power profile.
                 Component {
                     id: gameModeComp
                     Pill {
                         solid: win.pillSolid
+                        active: Panels.active === "gamebar" && Panels.screenName === win.screenName
                         padding: 8
-                        onClicked: Actions.gameMode = false
+                        onClicked: Panels.toggle("gamebar", win.screenName)
+                        onMiddleClicked: Actions.gameMode = false
                         onRightClicked: if (Power.hasProfiles) Power.cycleProfile()
 
                         Glyph {

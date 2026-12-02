@@ -34,13 +34,15 @@ Variants {
         // with the keyboard need the keyboard exclusively while they are open.
         readonly property bool typing: win.shown === "launcher" || win.shown === "spotlight" || win.shown === "clipboard" || win.shown === "wallpaper" || win.shown === "keybinds"
         // Hang these off the right edge of the screen, under their bar button.
-        readonly property bool rightAligned: win.shown === "control" || win.shown === "notifications"
+        readonly property bool rightAligned: win.shown === "control" || win.shown === "notifications" || win.shown === "gamebar"
 
         function componentFor(name) {
             if (name === "notifications")
                 return ncComp;
             if (name === "calendar")
                 return calComp;
+            if (name === "gamebar")
+                return gamebarComp;
             if (name === "wallpaper")
                 return wpComp;
             if (name === "launcher")
@@ -197,6 +199,13 @@ Variants {
         Component {
             id: controlComp
             ControlPanel {
+                maxHeight: win.maxH
+            }
+        }
+
+        Component {
+            id: gamebarComp
+            GameBar {
                 maxHeight: win.maxH
             }
         }

@@ -234,6 +234,9 @@ ShellRoot {
         function gameMode(): void {
             Actions.gameMode = !Actions.gameMode;
         }
+        function gameBar(): void {
+            Panels.toggle("gamebar");
+        }
         function screenshot(): void {
             Actions.screenshot();
         }
@@ -366,6 +369,11 @@ ShellRoot {
         name: "gamemode"
         description: "Toggle game mode"
         onPressed: Actions.gameMode = !Actions.gameMode
+    }
+    GlobalShortcut {
+        name: "gamebar"
+        description: "Toggle the Game Bar overlay"
+        onPressed: Panels.toggle("gamebar")
     }
     GlobalShortcut {
         name: "hexinagent"

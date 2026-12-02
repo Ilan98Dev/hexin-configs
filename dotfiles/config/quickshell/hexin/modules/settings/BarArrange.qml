@@ -5,8 +5,8 @@ import qs.components
 
 // One arrange strip (left / center / right) in Settings > Bar.
 //
-// Chips are laid out by the RowLayout; the chip itself never moves, because
-// the layout owns its position. While dragging, a ghost copy follows the
+// Chips are laid out by a wrapping Flow; the chip itself never moves, because
+// the Flow owns its position. While dragging, a ghost copy follows the
 // cursor above the other strips, and whichever strip the cursor is over
 // records where the item should land (BarItems.dropSection / dropIndex)
 // before the release tears the source chip down.
@@ -32,7 +32,7 @@ Item {
     property real grabX: 0
     property real grabY: 0
 
-    implicitHeight: header.implicitHeight + 6 + 44
+    implicitHeight: header.implicitHeight + 6 + strip.height
     z: root.dragging ? 20 : 0           // keep the ghost above the sibling strips
 
     Component.onCompleted: BarItems.registerStrip(root)
@@ -112,7 +112,7 @@ Item {
                 continue;
             if (root.dragSource === k)
                 continue;
-            if (p.x >= k.x + k.width / 2)
+            if (p.y >= k.y + k.height || (p.y >= k.y && p.x >= k.x + k.width / 2))
                 idx++;
         }
         return idx;
@@ -156,7 +156,7 @@ Item {
             left: parent.left
             right: parent.right
         }
-        height: 44
+        height: Math.max(44, row.implicitHeight + 10)
         radius: Theme.radiusSmall
         color: Theme.card
         border.width: 1
@@ -168,37 +168,31 @@ Item {
             }
         }
 
-        Flickable {
-            anchors.fill: parent
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            contentWidth: row.implicitWidth + 12
-            contentHeight: row.implicitHeight
-            interactive: contentWidth > width
-            flickableDirection: Flickable.HorizontalFlick
+        Flow {
+            id: row
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 5
+            }
+            spacing: 6
 
-            RowLayout {
-                id: row
-                x: 6
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
+            Repeater {
+                model: root.list
 
-                Repeater {
-                    model: root.list
-
-                    delegate: BarChip {
-                        id: chip
-                        required property var modelData
-                        item: BarItems.itemById(modelData)
-                        section: root.section
-                        onDragStart: root.beginDrag(chip)
-                        onDragMove: root.moveGhost()
-                        onDragEnd: {}
-                        onToggleHidden: {
-                            const it = BarItems.itemById(modelData);
-                            if (it && it.flag)
-                                Config.bar[it.flag] = !Config.bar[it.flag];
-                        }
+                delegate: BarChip {
+                    id: chip
+                    required property var modelData
+                    item: BarItems.itemById(modelData)
+                    section: root.section
+                    onDragStart: root.beginDrag(chip)
+                    onDragMove: root.moveGhost()
+                    onDragEnd: {}
+                    onToggleHidden: {
+                        const it = BarItems.itemById(modelData);
+                        if (it && it.flag)
+                            Config.bar[it.flag] = !Config.bar[it.flag];
                     }
                 }
             }

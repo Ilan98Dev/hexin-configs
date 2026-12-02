@@ -13,6 +13,7 @@
     "apps": {
         "browser": "zen-browser",
         "launcher": "",
+        "launcherStyle": "list",
         "lock": "",
         "logout": "hyprctl dispatch 'hl.dsp.exit()'",
         "reboot": "systemctl reboot",

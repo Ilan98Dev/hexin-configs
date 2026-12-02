@@ -3,6 +3,7 @@ Calendar 1.0 Calendar.qml
 CalendarPanel 1.0 CalendarPanel.qml
 ClipboardPanel 1.0 ClipboardPanel.qml
 ControlPanel 1.0 ControlPanel.qml
+GameBar 1.0 GameBar.qml
 KeybindsPanel 1.0 KeybindsPanel.qml
 Launcher 1.0 Launcher.qml
 MediaCard 1.0 MediaCard.qml

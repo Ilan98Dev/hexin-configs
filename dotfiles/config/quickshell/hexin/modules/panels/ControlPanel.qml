@@ -475,7 +475,7 @@ Rectangle {
                     glyph: Icons.cpu
                     label: ""
                     value: SysStats.cpu
-                    valueText: Math.round(SysStats.cpu * 100) + "%"
+                    valueText: Math.round(SysStats.cpu * 100) + "%" + (SysStats.cpuTempC > 0 ? " · " + SysStats.cpuTempC + "°C" : "")
                     barColor: Theme.blue
                 }
                 Meter {

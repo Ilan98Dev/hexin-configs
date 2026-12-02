@@ -227,6 +227,7 @@ Singleton {
                 // Leave empty to use the built-in panel; set a command to run
                 // an external launcher (fuzzel, rofi, …).
                 property string launcher: ""
+                property string launcherStyle: "list" // list | compact | grid
                 property string terminal: "kitty"
                 // Used by Spotlight's web rows (search / open a URL).
                 property string browser: "zen-browser"

@@ -37,7 +37,8 @@ commands, install packages and diagnose crashes — always behind an approval ca
   caffeine, game mode, screen recording and power actions.
 - **Notification daemon** — popups, a persistent notification centre, Do Not Disturb,
   critical bypass, clickable actions and per-app icons.
-- **Launcher and Spotlight** — `SUPER + Space` lists every app; `ALT + Space`
+- **Launcher and Spotlight** — `SUPER + Space` opens the app launcher in **List**,
+  **Compact**, or **Grid** layout (configurable in Settings → Commands); `ALT + Space`
   searches apps, files in your home folders, quick maths, shell actions and the
   web. Web rows open DuckDuckGo in the browser set under Settings → Commands
   (defaults to `zen-browser`, falls back to `xdg-open`). No fuzzel or rofi.
@@ -61,7 +62,9 @@ commands, install packages and diagnose crashes — always behind an approval ca
   endpoints), tool use with approvals, projects under `~/Projects/HexinAgent`,
   web fetch/search, screenshots, ydotool mouse control and package management.
 - **Extras** — keybind cheatsheet (`SUPER + K`), first-run tour, OSD, screen recording,
-  night light, caffeine mode and game mode.
+  night light, caffeine mode, game mode and the **Game Bar** (`qs ipc call actions gameBar`
+  or click the active `GAME` pill for live CPU/GPU thermals, fan RPM, power draw,
+  power profile switcher, DND, caffeine and capture actions).
 
 ## Requirements
 

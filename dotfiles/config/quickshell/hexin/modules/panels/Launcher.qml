@@ -108,9 +108,17 @@ Rectangle {
         }
     }
 
-    readonly property int visibleRows: Math.max(1, Math.min(results.length, 7))
+    readonly property string style: Config.apps.launcherStyle || "list"
+    readonly property bool isGrid: style === "grid"
+    readonly property bool isCompact: style === "compact"
+    readonly property int gridCols: 4
+    readonly property int rowHeight: isCompact ? 34 : 44
+    readonly property int cellWidth: 160
+    readonly property int cellHeight: 102
+    readonly property int gridRows: Math.max(1, Math.min(Math.ceil(results.length / gridCols), 3))
+    readonly property int visibleRows: isCompact ? Math.max(1, Math.min(results.length, 10)) : Math.max(1, Math.min(results.length, 7))
 
-    implicitWidth: 520
+    implicitWidth: isGrid ? (gridCols * cellWidth + 28) : (isCompact ? 470 : 520)
     implicitHeight: Math.min(maxHeight, col.implicitHeight + 28)
 
     Behavior on implicitHeight {
@@ -203,8 +211,10 @@ Rectangle {
                     }
                     onAccepted: root.launch(root.results[root.selected])
 
-                    Keys.onUpPressed: root.move(-1)
-                    Keys.onDownPressed: root.move(1)
+                    Keys.onUpPressed: root.move(root.isGrid ? -root.gridCols : -1)
+                    Keys.onDownPressed: root.move(root.isGrid ? root.gridCols : 1)
+                    Keys.onTabPressed: root.move(1)
+                    Keys.onBacktabPressed: root.move(-1)
                     Keys.onEscapePressed: Panels.close()
 
                     Component.onCompleted: forceActiveFocus()
@@ -222,17 +232,18 @@ Rectangle {
         // ── results ─────────────────────────────────────────────────────
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.visibleRows * 46
+            Layout.preferredHeight: root.isGrid ? (root.gridRows * root.cellHeight) : (root.visibleRows * (root.rowHeight + 2))
 
             ListView {
                 id: list
                 anchors.fill: parent
-                visible: root.results.length > 0
+                visible: !root.isGrid && root.results.length > 0
                 model: root.results
                 clip: true
+                spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 currentIndex: root.selected
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                onCurrentIndexChanged: if (visible) positionViewAtIndex(currentIndex, ListView.Contain)
 
                 delegate: Rectangle {
                     id: row
@@ -243,7 +254,7 @@ Rectangle {
                     readonly property bool current: index === root.selected
 
                     width: list.width
-                    height: 44
+                    height: root.rowHeight
                     radius: Theme.radiusSmall
                     color: current ? Theme.accentSoft : (rowMa.containsMouse ? Theme.hover : "transparent")
 
@@ -268,21 +279,22 @@ Rectangle {
                             leftMargin: 10
                             rightMargin: 10
                         }
-                        spacing: 10
+                        spacing: root.isCompact ? 8 : 10
 
                         Item {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
+                            readonly property int iconPx: root.isCompact ? 20 : 26
+                            Layout.preferredWidth: iconPx
+                            Layout.preferredHeight: iconPx
 
                             IconImage {
                                 anchors.centerIn: parent
-                                width: 26
-                                height: 26
+                                width: parent.iconPx
+                                height: parent.iconPx
                                 visible: source != ""
                                 // Icons.src returns "" for names the theme does
                                 // not have, instead of a checkerboard placeholder.
                                 source: Icons.src(row.modelData.icon)
-                                implicitSize: 26
+                                implicitSize: parent.iconPx
                             }
 
                             Glyph {
@@ -304,13 +316,95 @@ Rectangle {
                                 Layout.fillWidth: true
                             }
                             Txt {
-                                visible: text !== ""
+                                visible: !root.isCompact && text !== ""
                                 text: row.modelData.comment
                                 color: Theme.subtext
                                 font.pixelSize: Theme.fontSmall
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
+                        }
+                    }
+                }
+            }
+
+            GridView {
+                id: grid
+                anchors.fill: parent
+                visible: root.isGrid && root.results.length > 0
+                model: root.results
+                cellWidth: root.cellWidth
+                cellHeight: root.cellHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                currentIndex: root.selected
+                onCurrentIndexChanged: if (visible) positionViewAtIndex(currentIndex, GridView.Contain)
+
+                delegate: Rectangle {
+                    id: tile
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool current: index === root.selected
+
+                    width: root.cellWidth - 6
+                    height: root.cellHeight - 6
+                    radius: Theme.radiusSmall
+                    color: current ? Theme.accentSoft : (tileMa.containsMouse ? Theme.hover : Theme.card)
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                        }
+                    }
+
+                    MouseArea {
+                        id: tileMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: root.selected = tile.index
+                        onClicked: root.launch(tile.modelData)
+                    }
+
+                    ColumnLayout {
+                        anchors {
+                            fill: parent
+                            margins: 8
+                        }
+                        spacing: 6
+
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 40
+                            Layout.preferredHeight: 40
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                width: 40
+                                height: 40
+                                visible: source != ""
+                                source: Icons.src(tile.modelData.icon)
+                                implicitSize: 40
+                            }
+
+                            Glyph {
+                                anchors.centerIn: parent
+                                visible: tile.modelData.icon === ""
+                                text: Icons.apps
+                                font.pixelSize: Theme.fontLarge + 6
+                                color: Theme.subtext
+                            }
+                        }
+
+                        Txt {
+                            Layout.fillWidth: true
+                            text: tile.modelData.name
+                            font.bold: tile.current
+                            font.pixelSize: Theme.fontSmall + 1
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                         }
                     }
                 }

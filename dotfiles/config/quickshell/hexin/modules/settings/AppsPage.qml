@@ -22,6 +22,20 @@ SettingsPage {
         }
     }
     SettingRow {
+        title: "Launcher style"
+        description: "Visual layout for Hexin's built-in launcher panel."
+
+        Segmented {
+            options: [
+                { label: "List", value: "list" },
+                { label: "Compact", value: "compact" },
+                { label: "Grid", value: "grid" }
+            ]
+            current: Config.apps.launcherStyle
+            onSelected: v => Config.apps.launcherStyle = v
+        }
+    }
+    SettingRow {
         title: "Terminal"
 
         Input {
