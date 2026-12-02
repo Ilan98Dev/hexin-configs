@@ -84,6 +84,9 @@ Singleton {
     readonly property color bg: Qt.alpha(base, Config.appearance.opacity)
     readonly property color bgSolid: Qt.alpha(base, Math.max(0.96, Config.appearance.opacity))
     readonly property color card: Qt.alpha(surface, 0.55)
+    // Opaque enough to stay readable on top of a busy or light wallpaper
+    // (desktop widgets). Still tinted by the theme, just less see-through.
+    readonly property color cardStrong: Qt.alpha(base, 0.88)
     readonly property color hover: Qt.alpha(text, 0.08)
     readonly property color pressed: Qt.alpha(text, 0.14)
     readonly property color border: Qt.alpha(text, 0.10)

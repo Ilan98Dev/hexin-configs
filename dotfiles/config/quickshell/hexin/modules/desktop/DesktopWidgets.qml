@@ -74,6 +74,10 @@ Variants {
                 text: win.timeText
                 font.pixelSize: Math.round(64 * win.scale)
                 font.bold: true
+                // The clock sits straight on the wallpaper; an outline in the
+                // theme base colour keeps it readable on light and dark art.
+                style: Text.Outline
+                styleColor: Qt.alpha(Theme.base, 0.75)
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
             }
@@ -83,6 +87,8 @@ Variants {
                 text: win.dateText
                 color: Theme.subtext
                 font.pixelSize: Math.round(15 * win.scale)
+                style: Text.Outline
+                styleColor: Qt.alpha(Theme.base, 0.75)
                 Layout.fillWidth: true
                 Layout.topMargin: -Math.round(8 * win.scale)
                 horizontalAlignment: Text.AlignRight
@@ -90,6 +96,7 @@ Variants {
 
             Card {
                 visible: Config.desktop.showStats
+                strong: true
                 Layout.fillWidth: true
                 spacing: 6
 
@@ -121,6 +128,7 @@ Variants {
 
             Card {
                 visible: Config.desktop.showMedia && Media.player !== null && Media.title !== ""
+                strong: true
                 Layout.fillWidth: true
                 spacing: 4
 
@@ -156,6 +164,7 @@ Variants {
 
             Card {
                 visible: Config.desktop.showBattery && Power.present
+                strong: true
                 Layout.fillWidth: true
                 spacing: 2
 
