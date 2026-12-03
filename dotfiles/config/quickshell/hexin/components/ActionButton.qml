@@ -25,8 +25,10 @@ Rectangle {
     readonly property color fg: primary ? Theme.onAccent : (danger ? Theme.red : Theme.text)
 
     color: !enabled ? Theme.surfaceHi
+        : primary ? (ma.pressed ? Qt.darker(Theme.accent, 1.12)
+                   : ma.containsMouse ? Qt.lighter(Theme.accent, 1.10)
+                   : Theme.accent)
         : ma.pressed ? Theme.pressed
-        : primary ? (ma.containsMouse ? Theme.accent : Theme.accentSoft)
         : danger ? (ma.containsMouse ? Qt.alpha(Theme.red, 0.28) : Qt.alpha(Theme.red, 0.14))
         : (ma.containsMouse ? Theme.hover : Theme.surfaceHi)
 
