@@ -26,9 +26,9 @@ Variants {
         readonly property bool atTop: Config.bar.position === "top" || !Config.bar.enabled
         readonly property int edgeGap: Config.bar.enabled ? Panels.barSize + 4 : 12
         // The control panel carries the most sections (recording, stats, …);
-        // give it a few extra pixels so it scrolls a little later than the
-        // other panels.
-        readonly property int maxH: height - edgeGap - (win.shown === "control" ? 6 : 16)
+        // leave it only a 2px bottom reserve so content that fits the space
+        // between the bar and the screen edge never gets a phantom scroll.
+        readonly property int maxH: height - edgeGap - (win.shown === "control" ? 2 : 16)
 
         // Panels that take typed input (search fields) or drive themselves
         // with the keyboard need the keyboard exclusively while they are open.

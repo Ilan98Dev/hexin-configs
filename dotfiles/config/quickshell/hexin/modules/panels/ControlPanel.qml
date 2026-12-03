@@ -11,6 +11,10 @@ Rectangle {
 
     property int maxHeight: 800
     property string expanded: ""   // "" | wifi | bt | audio
+    // Inner padding around the scrolling column. The panel's height budget
+    // must use the same value as the Flickable margins, otherwise the panel
+    // is capped a few pixels before its content actually stops fitting.
+    readonly property int padding: 16
 
     readonly property var btAdapter: Bluetooth.defaultAdapter
     readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
@@ -21,7 +25,10 @@ Rectangle {
     }
 
     implicitWidth: Config.controlPanel.width
-    implicitHeight: Math.min(maxHeight, col.implicitHeight + 40)
+    // Integer height, and the same padding the Flickable uses below: when the
+    // content fits, the viewport is exactly as tall as the column, so there is
+    // no sub-pixel overflow left to scroll.
+    implicitHeight: Math.min(maxHeight, Math.ceil(col.implicitHeight) + padding * 2)
 
     Behavior on implicitHeight {
         NumberAnimation {
@@ -54,9 +61,9 @@ Rectangle {
         id: flick
         anchors {
             fill: parent
-            margins: 16
+            margins: root.padding
         }
-        contentHeight: col.implicitHeight
+        contentHeight: Math.ceil(col.implicitHeight)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
