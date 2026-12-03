@@ -246,8 +246,9 @@ configured terminal, so an update or the full journal can ask for a password or
 page normally. **Copy diagnostics** runs `hexin-diagnostics` and puts a read-only
 report on the clipboard — useful when filing an issue.
 
-The update check runs in the background every *N* hours (default 6). It only counts
-lines, so it never touches the package databases and does not need root. Turn the
+The background check can run every *N* hours (1–24, default 6) or on a **daily**,
+**weekly** (every Sunday) or **monthly** (the 1st) schedule. It only counts lines,
+so it never touches the package databases and does not need root. Turn the
 notification or the bar badge off independently if you prefer silence.
 
 ### Power and idle
