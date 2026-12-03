@@ -372,7 +372,7 @@ Item {
 
             Txt {
                 Layout.fillWidth: true
-                text: "Turn it back on in Settings → HexinAgent. The same page has the per-feature switches, including project creation, package management and the weekly update check."
+                text: "Turn it back on in Settings → HexinAgent. The same page has the per-feature switches for projects, commands, files, packages, web, screenshots and the mouse."
                 color: Theme.subtext
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter

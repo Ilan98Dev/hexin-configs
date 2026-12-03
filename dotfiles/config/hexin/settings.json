@@ -93,8 +93,7 @@
         "projects": true,
         "screenshots": true,
         "systemErrors": true,
-        "web": true,
-        "weeklyUpdates": true
+        "web": true
     },
     "hyprland": {
         "accentBorders": true,
@@ -140,9 +139,12 @@
         "suspendAfter": 1800
     },
     "system": {
+        "lastUpdateCheck": 0,
+        "lastUpdateCount": 0,
         "showUpdateBadge": true,
         "updateIntervalHours": 6,
-        "updateNotifications": true
+        "updateNotifications": true,
+        "updateSchedule": "hours"
     },
     "wallpaper": {
         "dim": 0.35,

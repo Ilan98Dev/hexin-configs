@@ -897,17 +897,6 @@ LazyLoader {
                                     Layout.fillHeight: true
                                     Layout.preferredWidth: 1
                                     Layout.minimumHeight: 54
-                                    title: "Weekly updates"
-                                    description: "Read-only package-update check"
-                                    available: Config.hexinAgent.enabled
-                                    checked: Config.hexinAgent.weeklyUpdates
-                                    onToggled: v => Config.hexinAgent.weeklyUpdates = v
-                                }
-                                FeatureRow {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.preferredWidth: 1
-                                    Layout.minimumHeight: 54
                                     title: "Web"
                                     description: "Search the web and fetch pages"
                                     available: Config.hexinAgent.enabled
@@ -930,6 +919,7 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     Layout.preferredWidth: 1
+                                    Layout.columnSpan: 2
                                     Layout.minimumHeight: 54
                                     padding: 10
 

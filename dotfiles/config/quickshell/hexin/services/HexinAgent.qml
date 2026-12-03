@@ -66,7 +66,6 @@ Singleton {
             commands: Config.hexinAgent.commands,
             files: Config.hexinAgent.files,
             packages: Config.hexinAgent.packages,
-            weeklyUpdates: Config.hexinAgent.weeklyUpdates,
             web: Config.hexinAgent.web,
             screenshots: Config.hexinAgent.screenshots,
             mouse: Config.hexinAgent.mouse
@@ -143,9 +142,7 @@ Singleton {
             model: "gpt-5",
             baseUrl: "",
             temperature: 0.7,
-            systemPrompt: defaultSystemPrompt,
-            // Timestamp of the last weekly package-update check.
-            lastUpdateCheck: 0
+            systemPrompt: defaultSystemPrompt
         })
     property var keys: ({})
     property var customModels: ({})
@@ -170,11 +167,6 @@ Singleton {
     property bool testRunning: false
     property string testResult: ""
     property string testRequestId: ""
-
-    // ───────────── weekly update check ─────────────
-    property bool updateCheckRunning: false
-    property string updateSummary: ""
-    readonly property int updateIntervalMs: 7 * 24 * 60 * 60 * 1000
 
     // ───────────── public actions ─────────────
 
@@ -377,63 +369,6 @@ Singleton {
 
     function resetSystemPrompt() {
         setSystemPrompt(defaultSystemPrompt)
-    }
-
-    // ───────────── weekly update check ─────────────
-
-    function maybeWeeklyUpdate() {
-        if (!enabled || !Config.hexinAgent.weeklyUpdates || updateCheckRunning)
-            return
-        if (!settingsLoaded)
-            return
-        const last = settings.lastUpdateCheck || 0
-        if (last > 0 && Date.now() - last < updateIntervalMs)
-            return
-        runUpdateCheck()
-    }
-
-    // Read-only: `checkupdates` when pacman-contrib is installed, otherwise
-    // `pacman -Qu`. Neither needs root and neither touches the system.
-    function runUpdateCheck() {
-        if (updateCheckRunning)
-            return
-        updateCheckRunning = true
-        updateSummary = ""
-        updateCheck.command = ["sh", "-c",
-            "if command -v checkupdates >/dev/null 2>&1; then exec checkupdates; else exec pacman -Qu; fi"]
-        updateCheck.running = true
-    }
-
-    function finishUpdateCheck(output) {
-        updateCheckRunning = false
-        const lines = (output || "").trim().split("\n").filter(l => l.trim().length)
-        settings = Object.assign({}, settings, { lastUpdateCheck: Date.now() })
-        scheduleSettingsSave()
-
-        if (!lines.length) {
-            updateSummary = "Up to date"
-            return
-        }
-
-        updateSummary = lines.length + (lines.length === 1 ? " update available" : " updates available")
-        Quickshell.execDetached([
-            "notify-send", "-a", "hexin", "-i", "system-software-update",
-            "-u", "normal", "-t", "6000",
-            "HexinAgent", updateSummary + " — ask me to install them."
-        ])
-
-        // Leave a note in the open chat so the result is still there after the
-        // toast disappears. Never interrupt a running request.
-        if (historyLoaded && !busy && activeIndex >= 0) {
-            const shown = lines.slice(0, 24).join("\n") + (lines.length > 24 ? "\n…" : "")
-            appendMessage(activeIndex, {
-                role: "note",
-                title: "Weekly update check",
-                content: updateSummary + ":\n" + shown + "\n\nAsk me to update the system when you are ready.",
-                ts: Date.now()
-            })
-            scheduleHistorySave()
-        }
     }
 
     // ───────────── sending ─────────────
@@ -1422,64 +1357,6 @@ Singleton {
                 root.testRunning = false
                 root.testResult = "Timed out waiting for the provider."
             }
-        }
-    }
-
-    // The weekly check runs on a slow timer and is also nudged when the shell
-    // starts or the setting is turned back on. `lastUpdateCheck` lives in the
-    // agent's state file, so restarting the shell does not trigger it early.
-    Timer {
-        id: weeklyUpdateTimer
-        interval: 6 * 60 * 60 * 1000
-        repeat: true
-        running: root.enabled && Config.hexinAgent.weeklyUpdates
-        onTriggered: root.maybeWeeklyUpdate()
-    }
-
-    Timer {
-        id: weeklyUpdateBoot
-        interval: 25000
-        repeat: false
-        running: root.enabled && Config.hexinAgent.weeklyUpdates
-        onTriggered: root.maybeWeeklyUpdate()
-    }
-
-    Connections {
-        target: root
-        function onSettingsLoadedChanged() {
-            if (root.settingsLoaded)
-                root.maybeWeeklyUpdate();
-        }
-    }
-
-    Timer {
-        id: updateCheckTimeout
-        interval: 60000
-        repeat: false
-        running: root.updateCheckRunning
-        onTriggered: {
-            if (!root.updateCheckRunning)
-                return;
-            updateCheck.running = false;
-            root.updateCheckRunning = false;
-            root.updateSummary = "Check timed out";
-        }
-    }
-
-    Process {
-        id: updateCheck
-        running: false
-        stdout: StdioCollector {
-            id: updateOut
-            onStreamFinished: root.finishUpdateCheck(text)
-        }
-        stderr: StdioCollector {
-            waitForEnd: true
-        }
-        onExited: (code, status) => {
-            // A failed check must not block the next attempt forever.
-            if (root.updateCheckRunning && code !== 0 && updateOut.text.length === 0)
-                root.finishUpdateCheck("");
         }
     }
 

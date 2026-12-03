@@ -15,13 +15,6 @@ SettingsPage {
 
     readonly property var ua: Config.hexinAgent
     readonly property bool agentOn: ua.enabled
-    readonly property real lastCheck: (HexinAgent.settings.lastUpdateCheck || 0)
-
-    function lastCheckLabel() {
-        if (!lastCheck)
-            return "Never checked";
-        return "Last checked " + new Date(lastCheck).toLocaleString();
-    }
 
     title: "HexinAgent"
     subtitle: "The built-in assistant: one master switch and the powers it is allowed to use."
@@ -183,58 +176,6 @@ SettingsPage {
         Toggle {
             checked: root.ua.systemErrors
             onToggled: v => root.ua.systemErrors = v
-        }
-    }
-
-    SectionLabel {
-        text: "Weekly update check"
-    }
-
-    SettingRow {
-        opacity: root.agentOn ? 1 : 0.55
-        title: "Check for package updates"
-        description: "Once a week, check for pending updates in the background (read-only: checkupdates or pacman -Qu) and tell you what is available. Nothing is installed without your approval."
-
-        Toggle {
-            checked: root.ua.weeklyUpdates
-            onToggled: v => root.ua.weeklyUpdates = v
-        }
-    }
-
-    SettingRow {
-        title: "Run a check now"
-        description: HexinAgent.updateCheckRunning
-            ? "Checking the repositories…"
-            : (HexinAgent.updateSummary.length ? HexinAgent.updateSummary + " · " + root.lastCheckLabel() : root.lastCheckLabel())
-
-        Rectangle {
-            implicitWidth: checkLbl.implicitWidth + 24
-            implicitHeight: 32
-            radius: Theme.radiusSmall
-            color: HexinAgent.updateCheckRunning
-                ? Theme.surfaceHi
-                : (checkMa.containsMouse ? Theme.accent : Theme.surfaceHi)
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.animFast
-                }
-            }
-
-            Txt {
-                id: checkLbl
-                anchors.centerIn: parent
-                text: HexinAgent.updateCheckRunning ? "Checking…" : "Check now"
-                color: checkMa.containsMouse && !HexinAgent.updateCheckRunning ? Theme.onAccent : Theme.text
-            }
-            MouseArea {
-                id: checkMa
-                anchors.fill: parent
-                enabled: !HexinAgent.updateCheckRunning
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: HexinAgent.runUpdateCheck()
-            }
         }
     }
 

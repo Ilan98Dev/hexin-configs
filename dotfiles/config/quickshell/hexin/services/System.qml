@@ -36,12 +36,16 @@ Singleton {
 
     // ───────────── updates + health ─────────────
     property bool checkingUpdates: false
-    property bool updatesKnown: false
-    property int updateCount: 0
+    // Seed from the persisted result so a restart between daily/weekly/monthly
+    // checks does not pretend the machine is up to date.
+    property bool updatesKnown: (Config.system.lastUpdateCheck || 0) > 0
+    property int updateCount: Config.system.lastUpdateCount || 0
     property int repoUpdates: 0
     property int aurUpdates: 0
     property int flatpakUpdates: 0
-    property string updatesCheckedAt: ""
+    property string updatesCheckedAt: (Config.system.lastUpdateCheck || 0) > 0
+        ? Qt.formatDateTime(new Date(Config.system.lastUpdateCheck), "MMM d, HH:mm")
+        : ""
     property string updatesError: ""
 
     property bool doctorKnown: false
@@ -59,9 +63,10 @@ Singleton {
     property string lastExportPath: ""
     property string configTransferStatus: ""
 
-    // Last count we announced, so a repeated check at the same number stays
-    // quiet. Reset to 0 when the machine is fully updated.
+    // Last count/period we announced, so a repeated check in the same period
+    // stays quiet while daily/weekly/monthly checks still speak up once.
     property int _notifiedCount: -1
+    property string _notifiedPeriod: ""
 
     readonly property string updateLabel: root.updateCount === 1 ? "1 update" : root.updateCount + " updates"
     readonly property string healthLabel: {
@@ -87,6 +92,53 @@ Singleton {
         osFile.reload();
         hostFile.reload();
         cpuFile.reload();
+    }
+
+    // Schedule semantics:
+    //   hours   – once every updateIntervalHours, counted from the last check
+    //   daily   – once per calendar day
+    //   weekly  – once every Sunday
+    //   monthly – once on the 1st of every month
+    function updateCheckDue() {
+        const last = Config.system.lastUpdateCheck || 0;
+        const now = Date.now();
+        const d = new Date();
+        const mode = Config.system.updateSchedule || "hours";
+
+        if (mode === "daily")
+            return last <= 0 || new Date(last).toDateString() !== d.toDateString();
+
+        if (mode === "weekly") {
+            if (d.getDay() !== 0)
+                return false;
+            return last <= 0 || new Date(last).toDateString() !== d.toDateString();
+        }
+
+        if (mode === "monthly") {
+            if (d.getDate() !== 1)
+                return false;
+            return last <= 0 || new Date(last).toDateString() !== d.toDateString();
+        }
+
+        return last <= 0 || now - last >= Math.max(1, Config.system.updateIntervalHours) * 60 * 60 * 1000;
+    }
+
+    // Stable key for the current notification period. The same pending count
+    // checked twice in one period stays quiet; a new day/Sunday/month (or a
+    // new hours bucket) speaks up again.
+    function updatePeriodKey() {
+        const d = new Date();
+        const mode = Config.system.updateSchedule || "hours";
+        if (mode === "daily")
+            return "daily-" + Qt.formatDate(d, "yyyy-MM-dd");
+        if (mode === "weekly") {
+            const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+            return "weekly-" + Qt.formatDate(sunday, "yyyy-MM-dd");
+        }
+        if (mode === "monthly")
+            return "monthly-" + Qt.formatDate(d, "yyyy-MM");
+        const hours = Math.max(1, Config.system.updateIntervalHours);
+        return "hours-" + Math.floor(Date.now() / (hours * 60 * 60 * 1000));
     }
 
     function checkUpdates() {
@@ -233,7 +285,7 @@ Singleton {
         }
 
         root.updatesKnown = true;
-        root.updatesCheckedAt = Qt.formatDateTime(new Date(), "HH:mm");
+        root.updatesCheckedAt = Qt.formatDateTime(new Date(), "MMM d, HH:mm");
         root.maybeNotify();
     }
 
@@ -244,9 +296,11 @@ Singleton {
             root._notifiedCount = 0;
             return;
         }
-        if (root.updateCount === root._notifiedCount)
+        const period = root.updatePeriodKey();
+        if (root.updateCount === root._notifiedCount && period === root._notifiedPeriod)
             return;
         root._notifiedCount = root.updateCount;
+        root._notifiedPeriod = period;
         Notifs.notify("Updates available",
             root.updateCount + (root.updateCount === 1 ? " package is" : " packages are") +
             " waiting. Open Settings → System to review them.", "software-update-available");
@@ -384,14 +438,16 @@ Singleton {
 
     // ───────────── updates ─────────────
     Timer {
-        // The bar badge is useful even with notifications off, so the check
-        // itself always runs. A check is cheap: `hexin update --check` only
-        // counts lines and never touches the package databases.
-        interval: Math.max(1, Config.system.updateIntervalHours) * 60 * 60 * 1000
+        // One cheap tick decides whether the configured rhythm is due. The
+        // real check (`hexin update --check`, read-only) only runs then.
+        interval: 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.checkUpdates()
+        onTriggered: {
+            if (root.updateCheckDue())
+                root.checkUpdates();
+        }
     }
 
     Process {
@@ -410,7 +466,15 @@ Singleton {
                     root.updatesError = t.split("\n")[0];
             }
         }
-        onExited: (code, status) => root.checkingUpdates = false
+        onExited: (code, status) => {
+            root.checkingUpdates = false;
+            // Remember a completed check so the schedule does not repeat it,
+            // and keep the badge count across restarts.
+            if (code === 0) {
+                Config.system.lastUpdateCheck = Date.now();
+                Config.system.lastUpdateCount = root.updateCount;
+            }
+        }
     }
 
     Process {

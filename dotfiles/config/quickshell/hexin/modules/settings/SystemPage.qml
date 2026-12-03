@@ -108,10 +108,14 @@ SettingsPage {
     }
 
     SettingRow {
-        title: System.updateCount > 0 ? System.updateLabel + " available" : "Everything is up to date"
+        title: !System.updatesKnown
+            ? "Update status not checked yet"
+            : (System.updateCount > 0 ? System.updateLabel + " available" : "Everything is up to date")
         description: {
             if (System.checkingUpdates)
                 return "Checking the repositories…";
+            if (!System.updatesKnown)
+                return "The first check follows the schedule below.";
             const parts = [];
             if (System.repoUpdates > 0)
                 parts.push(System.repoUpdates + " repo");
@@ -119,7 +123,9 @@ SettingsPage {
                 parts.push(System.aurUpdates + " AUR");
             if (System.flatpakUpdates > 0)
                 parts.push(System.flatpakUpdates + " Flatpak");
-            const counts = parts.length > 0 ? parts.join(" · ") : "No pending packages";
+            const counts = parts.length > 0
+                ? parts.join(" · ")
+                : (System.updateCount > 0 ? System.updateLabel + " from the last check" : "No pending packages");
             return counts + (System.updatesCheckedAt !== "" ? " · checked " + System.updatesCheckedAt : "");
         }
 
@@ -153,10 +159,34 @@ SettingsPage {
     }
 
     SettingRow {
-        title: "Check every"
-        description: "How often the shell looks for pending updates in the background."
+        title: "Check schedule"
+        description: {
+            switch (Config.system.updateSchedule) {
+            case "daily":
+                return "Checks once a day and tells you when packages are waiting.";
+            case "weekly":
+                return "Checks every Sunday and tells you when packages are waiting.";
+            case "monthly":
+                return "Checks on the 1st of every month and tells you when packages are waiting.";
+            default:
+                return "Checks every " + Config.system.updateIntervalHours + " hours and tells you when packages are waiting.";
+            }
+        }
+
+        Select {
+            Layout.preferredWidth: 168
+            options: [
+                { label: "Every few hours", value: "hours" },
+                { label: "Daily", value: "daily" },
+                { label: "Weekly (Sunday)", value: "weekly" },
+                { label: "Monthly (1st)", value: "monthly" }
+            ]
+            current: Config.system.updateSchedule
+            onSelected: v => Config.system.updateSchedule = v
+        }
 
         ValueSlider {
+            visible: Config.system.updateSchedule === "hours"
             from: 1
             to: 24
             step: 1

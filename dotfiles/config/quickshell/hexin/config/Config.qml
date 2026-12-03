@@ -253,7 +253,13 @@ Singleton {
             // `hexin update --check` command uses (repo + AUR + Flatpak).
             property JsonObject system: JsonObject {
                 property bool updateNotifications: true
+                // hours | daily | weekly | monthly
+                property string updateSchedule: "hours"
                 property int updateIntervalHours: 6
+                // Unix timestamp and count of the last completed check, so a
+                // shell restart keeps the badge honest between long schedules.
+                property double lastUpdateCheck: 0
+                property int lastUpdateCount: 0
                 property bool showUpdateBadge: true
             }
 
@@ -286,7 +292,6 @@ Singleton {
                 property bool commands: true         // run_command
                 property bool files: true            // write_file + edit_file
                 property bool packages: true         // pacman/yay/paru installs
-                property bool weeklyUpdates: true    // weekly package-update check
                 property bool web: true              // fetch_url + web_search
                 property bool screenshots: true      // screenshot
                 property bool mouse: true            // ydotool pointer, click, scroll
