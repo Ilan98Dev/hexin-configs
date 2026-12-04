@@ -66,18 +66,24 @@
         "width": 400
     },
     "desktop": {
+        "batteryScale": 1.0,
         "clock24h": true,
+        "clockScale": 1.0,
         "clockSeconds": false,
+        "clockStyle": "bold",
         "enabled": true,
+        "gridSize": 40,
         "layout": "{}",
+        "mediaScale": 1.0,
         "opacity": 0.94,
-        "position": "bottom-right",
         "scale": 1.0,
         "showBattery": true,
         "showClock": true,
         "showDate": true,
         "showMedia": true,
-        "showStats": true
+        "showStats": true,
+        "snapToGrid": true,
+        "statsScale": 1.0
     },
     "general": {
         "osd": true,

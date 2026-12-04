@@ -191,7 +191,6 @@ Singleton {
             // windows stay on higher layers and receive clicks first.
             property JsonObject desktop: JsonObject {
                 property bool enabled: true
-                property string position: "bottom-right" // default corner: bottom-right | bottom-left | top-right | top-left
                 // { "screenName": { "clock": {x,y}, ... } } — filled when a widget is dragged.
                 property string layout: "{}"
                 property bool showClock: true
@@ -199,9 +198,16 @@ Singleton {
                 property bool showStats: true
                 property bool showMedia: true
                 property bool showBattery: true
+                property string clockStyle: "bold" // bold | regular | light | italic
                 property bool clock24h: true
                 property bool clockSeconds: false
                 property real scale: 1.0
+                property real clockScale: 1.0
+                property real statsScale: 1.0
+                property real mediaScale: 1.0
+                property real batteryScale: 1.0
+                property bool snapToGrid: true
+                property int gridSize: 40
                 property real opacity: 0.94
             }
 

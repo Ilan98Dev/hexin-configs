@@ -52,7 +52,7 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
 - **Power & idle management** — battery alerts (low/critical notifications), power profiles with optional Game Mode Performance boost, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
 - **Portable settings export & import** — export `settings.json` to a portable bundle and restore/validate imported settings in Settings → General.
-- **Desktop widgets** — independently draggable on-screen widgets for clock, system metrics, battery and media playback; positions are remembered per monitor.
+- **Desktop widgets** — independently draggable on-screen widgets for clock, system metrics, battery and media playback, with snap-to-grid, per-monitor positions, clock styles and per-widget sizes.
 - **Spotlight with window switching & package actions** — switch directly to open windows, run commands, search files, evaluate maths, or quickly install packages via `pkg <name>` or `#<name>`.
 - **Theme presets** — Hexin, Catppuccin (Mocha/Latte), Tokyo Night, Gruvbox, Nord,
   Rosé Pine, Dracula, plus **Auto (Matugen)** to derive the palette from the wallpaper.
@@ -269,9 +269,14 @@ take the file back. Saving restarts `hypridle`.
 CPU/memory/disk readings, now playing, and the battery on machines that have one.
 Each widget is its own draggable block — grab one and drop it where you want it.
 Positions are saved per monitor in `settings.json`, and **Reset positions** puts
-them back in the default corner. The default corner anchors widgets you have not
-moved yet; scale and opacity are configurable. The widgets follow the active
-palette, including Auto (Matugen).
+them back in the bottom-right corner.
+
+With **Snap to grid** on, a grid appears while you drag and the widget snaps to it
+on release; the grid spacing is configurable. The clock aligns its text to the
+nearest side of the screen as you move it. Global scale, per-widget sizes, opacity
+and the clock style (Bold / Regular / Light / Italic) are all in Settings, and
+right-clicking a widget opens the same controls plus reset-position and hide.
+The widgets follow the active palette, including Auto (Matugen).
 
 They live on their own layer between the wallpaper and normal windows. The layer
 accepts pointer input for dragging, while the bar and normal windows sit above it

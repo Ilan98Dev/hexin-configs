@@ -10,12 +10,15 @@ Item {
     property string widgetId: ""
     property int edgeMargin: 4
     property bool draggable: true
+    property bool snapToGrid: false
+    property real gridSize: 40
 
     readonly property bool hovered: dragArea.containsMouse
     readonly property bool dragging: dragArea.activeDrag
     readonly property bool active: hovered || dragging
 
     signal moved(string id, real x, real y)
+    signal contextRequested(string id, real x, real y)
 
     default property alias content: contentHost.data
 
@@ -58,10 +61,11 @@ Item {
         anchors.fill: parent
         enabled: root.draggable
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: activeDrag ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         property bool activeDrag: false
+        property bool leftPressed: false
         property bool didDrag: false
         property real pressX: 0
         property real pressY: 0
@@ -72,10 +76,18 @@ Item {
             return Math.max(low, Math.min(high, value));
         }
 
-        function onPressed(mouse) {
-            if (!root.parent)
+        function onClicked(mouse) {
+            if (mouse.button !== Qt.RightButton || !root.parent)
                 return;
             const point = mapToItem(root.parent, mouse.x, mouse.y);
+            root.contextRequested(root.widgetId, point.x, point.y);
+        }
+
+        function onPressed(mouse) {
+            if (mouse.button !== Qt.LeftButton || !root.parent)
+                return;
+            const point = mapToItem(root.parent, mouse.x, mouse.y);
+            leftPressed = true;
             pressX = point.x;
             pressY = point.y;
             originX = root.x;
@@ -85,7 +97,7 @@ Item {
         }
 
         function onPositionChanged(mouse) {
-            if (!pressed || !root.parent)
+            if (!leftPressed || !root.parent)
                 return;
 
             const point = mapToItem(root.parent, mouse.x, mouse.y);
@@ -100,13 +112,24 @@ Item {
             root.y = clamp(originY + dy, root.edgeMargin, Math.max(root.edgeMargin, root.parent.height - root.height - root.edgeMargin));
         }
 
-        function onReleased() {
-            if (didDrag)
+        function onReleased(mouse) {
+            if (mouse.button !== Qt.LeftButton)
+                return;
+
+            leftPressed = false;
+            if (didDrag) {
+                if (root.snapToGrid && root.gridSize > 0) {
+                    const step = root.gridSize;
+                    root.x = clamp(Math.round(root.x / step) * step, root.edgeMargin, Math.max(root.edgeMargin, root.parent.width - root.width - root.edgeMargin));
+                    root.y = clamp(Math.round(root.y / step) * step, root.edgeMargin, Math.max(root.edgeMargin, root.parent.height - root.height - root.edgeMargin));
+                }
                 root.moved(root.widgetId, root.x, root.y);
+            }
             activeDrag = false;
         }
 
         function onCanceled() {
+            leftPressed = false;
             activeDrag = false;
         }
     }

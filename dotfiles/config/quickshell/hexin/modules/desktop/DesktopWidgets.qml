@@ -27,10 +27,12 @@ Variants {
         readonly property real scale: Math.max(0.6, Config.desktop.scale)
         readonly property int edge: 32
         readonly property int gap: Math.round(12 * scale)
-        readonly property bool isTop: Config.desktop.position.startsWith("top")
-        readonly property bool isLeft: Config.desktop.position.endsWith("left")
         readonly property string screenKey: modelData ? (modelData.name || "") : ""
         readonly property var widgetIds: ["clock", "stats", "media", "battery"]
+        readonly property bool draggingAny: (clockWidget && clockWidget.dragging) || (statsWidget && statsWidget.dragging) || (mediaWidget && mediaWidget.dragging) || (batteryWidget && batteryWidget.dragging)
+        // The clock text hugs the nearest edge: left half = left aligned,
+        // right half = right aligned.
+        readonly property bool clockAlignLeft: clockWidget && clockWidget.width > 0 ? (clockWidget.x + clockWidget.width / 2 < win.width / 2) : false
 
         screen: modelData
         visible: Config.desktop.enabled
@@ -102,14 +104,13 @@ Variants {
             const offX = (screenW - drawW) / 2;
             const offY = (screenH - drawH) / 2;
 
-            // The clock text is left- or right-aligned inside a fixed-width
-            // widget, so only sample the side the text actually occupies.
+            // Only sample the side of the clock box the text actually uses.
             const wx = clockWidget.x;
             const wy = clockWidget.y;
             const ww = Math.max(1, clockWidget.width);
             const wh = Math.max(1, clockWidget.height);
-            const rx = win.isLeft ? wx : wx + ww * 0.3;
-            const rw = Math.max(1, win.isLeft ? ww * 0.7 : ww * 0.7);
+            const rx = win.clockAlignLeft ? wx : wx + ww * 0.3;
+            const rw = Math.max(1, ww * 0.7);
             const ry = wy;
             const rh = wh;
 
@@ -161,8 +162,6 @@ Variants {
             Qt.callLater(applyLayout);
         }
         onScaleChanged: Qt.callLater(applyLayout)
-        onIsTopChanged: Qt.callLater(applyLayout)
-        onIsLeftChanged: Qt.callLater(applyLayout)
 
         Connections {
             target: Config.wallpaper
@@ -224,8 +223,41 @@ Variants {
 
         // ── saved layout ─────────────────────────────────────────────
         // Config.desktop.layout holds { screenName: { widgetId: {x,y} } }.
-        // Widgets without an entry fall back to a stack in the default corner.
+        // Widgets without an entry start in the bottom-right stack.
         property bool applyingLayout: false
+
+        property bool menuOpen: false
+        property string menuWidgetId: ""
+        property real menuX: 0
+        property real menuY: 0
+
+        readonly property real menuScale: {
+            switch (menuWidgetId) {
+            case "clock":
+                return Config.desktop.clockScale;
+            case "stats":
+                return Config.desktop.statsScale;
+            case "media":
+                return Config.desktop.mediaScale;
+            case "battery":
+                return Config.desktop.batteryScale;
+            }
+            return 1.0;
+        }
+
+        readonly property string menuTitle: {
+            switch (menuWidgetId) {
+            case "clock":
+                return "Clock";
+            case "stats":
+                return "System readings";
+            case "media":
+                return "Now playing";
+            case "battery":
+                return "Battery";
+            }
+            return "Widget";
+        }
 
         function widgetItems() {
             return [clockWidget, statsWidget, mediaWidget, batteryWidget];
@@ -244,6 +276,64 @@ Variants {
             return Math.max(low, Math.min(high, value));
         }
 
+        function openMenu(id, x, y) {
+            menuWidgetId = id;
+            menuX = x;
+            menuY = y;
+            menuOpen = true;
+        }
+
+        function closeMenu() {
+            menuOpen = false;
+        }
+
+        function setScaleFor(id, value) {
+            switch (id) {
+            case "clock":
+                Config.desktop.clockScale = value;
+                break;
+            case "stats":
+                Config.desktop.statsScale = value;
+                break;
+            case "media":
+                Config.desktop.mediaScale = value;
+                break;
+            case "battery":
+                Config.desktop.batteryScale = value;
+                break;
+            }
+        }
+
+        function hideWidget(id) {
+            switch (id) {
+            case "clock":
+                Config.desktop.showClock = false;
+                Config.desktop.showDate = false;
+                break;
+            case "stats":
+                Config.desktop.showStats = false;
+                break;
+            case "media":
+                Config.desktop.showMedia = false;
+                break;
+            case "battery":
+                Config.desktop.showBattery = false;
+                break;
+            }
+            closeMenu();
+        }
+
+        function resetWidgetPosition(id) {
+            const all = parseLayout();
+            const perScreen = all[win.screenKey];
+            if (perScreen && typeof perScreen === "object") {
+                delete perScreen[id];
+                all[win.screenKey] = perScreen;
+                Config.desktop.layout = JSON.stringify(all);
+            }
+            closeMenu();
+        }
+
         function applyLayout() {
             if (applyingLayout || win.width <= 0 || win.height <= 0)
                 return;
@@ -257,7 +347,7 @@ Variants {
             const all = parseLayout();
             const perScreen = (all[win.screenKey] && typeof all[win.screenKey] === "object") ? all[win.screenKey] : {};
 
-            // Default vertical stack, measured from the configured corner.
+            // Default vertical stack, anchored to the bottom-right corner.
             let total = 0;
             let first = true;
             for (let i = 0; i < items.length; ++i) {
@@ -269,7 +359,7 @@ Variants {
                 first = false;
             }
 
-            let slotY = isTop ? edge : Math.max(edge, win.height - edge - total);
+            let slotY = Math.max(edge, win.height - edge - total);
             for (let i = 0; i < items.length; ++i) {
                 const item = items[i];
                 if (!item.visible)
@@ -277,7 +367,7 @@ Variants {
 
                 const pos = perScreen[ids[i]];
                 const hasPos = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y);
-                const x = hasPos ? pos.x : (isLeft ? edge : win.width - edge - item.width);
+                const x = hasPos ? pos.x : win.width - edge - item.width;
                 const y = hasPos ? pos.y : slotY;
 
                 item.x = clamp(x, 4, Math.max(4, win.width - item.width - 4));
@@ -313,41 +403,93 @@ Variants {
 
         Component.onCompleted: Qt.callLater(applyLayout)
 
+        // ── snap grid ────────────────────────────────────────────────
+        Item {
+            id: grid
+            anchors.fill: parent
+            visible: opacity > 0
+            opacity: (win.draggingAny && Config.desktop.snapToGrid) ? 1 : 0
+            z: 0
+
+            readonly property real step: Math.max(8, Config.desktop.gridSize)
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animFast
+                }
+            }
+
+            Repeater {
+                model: Math.max(1, Math.ceil(win.width / grid.step))
+
+                Rectangle {
+                    x: index * grid.step
+                    y: 0
+                    width: 1
+                    height: win.height
+                    color: Qt.alpha(Theme.accent, 0.30)
+                }
+            }
+
+            Repeater {
+                model: Math.max(1, Math.ceil(win.height / grid.step))
+
+                Rectangle {
+                    x: 0
+                    y: index * grid.step
+                    width: win.width
+                    height: 1
+                    color: Qt.alpha(Theme.accent, 0.30)
+                }
+            }
+        }
+
         // ── clock ────────────────────────────────────────────────────
         DesktopWidget {
             id: clockWidget
             widgetId: "clock"
             visible: Config.desktop.showClock || Config.desktop.showDate
+            snapToGrid: Config.desktop.snapToGrid
+            gridSize: Config.desktop.gridSize
             onWidthChanged: Qt.callLater(win.applyLayout)
             onHeightChanged: Qt.callLater(win.applyLayout)
             onVisibleChanged: Qt.callLater(win.applyLayout)
             onMoved: (id, x, y) => win.saveLayout()
+            onContextRequested: (id, x, y) => win.openMenu(id, x, y)
 
-            Column {
-                width: Math.round(360 * win.scale)
-                spacing: -Math.round(4 * win.scale)
+            ScaledContent {
+                factor: Config.desktop.clockScale
 
-                Txt {
-                    visible: Config.desktop.showClock
-                    width: parent.width
-                    text: win.timeText
-                    color: win.clockColor
-                    font.pixelSize: Math.round(64 * win.scale)
-                    font.bold: true
-                    style: Text.Outline
-                    styleColor: win.clockHalo
-                    horizontalAlignment: win.isLeft ? Text.AlignLeft : Text.AlignRight
-                }
+                Column {
+                    width: Math.round(360 * win.scale)
+                    spacing: -Math.round(4 * win.scale)
 
-                Txt {
-                    visible: Config.desktop.showDate
-                    width: parent.width
-                    text: win.dateText
-                    color: win.dateColor
-                    font.pixelSize: Math.round(15 * win.scale)
-                    style: Text.Outline
-                    styleColor: win.clockHalo
-                    horizontalAlignment: win.isLeft ? Text.AlignLeft : Text.AlignRight
+                    Txt {
+                        visible: Config.desktop.showClock
+                        width: parent.width
+                        text: win.timeText
+                        color: win.clockColor
+                        font.pixelSize: Math.round(64 * win.scale)
+                        font.bold: Config.desktop.clockStyle === "bold"
+                        font.weight: Config.desktop.clockStyle === "light" ? Font.Light : Font.Normal
+                        font.italic: Config.desktop.clockStyle === "italic"
+                        style: Text.Outline
+                        styleColor: win.clockHalo
+                        horizontalAlignment: win.clockAlignLeft ? Text.AlignLeft : Text.AlignRight
+                    }
+
+                    Txt {
+                        visible: Config.desktop.showDate
+                        width: parent.width
+                        text: win.dateText
+                        color: win.dateColor
+                        font.pixelSize: Math.round(15 * win.scale)
+                        font.weight: Config.desktop.clockStyle === "light" ? Font.Light : Font.Normal
+                        font.italic: Config.desktop.clockStyle === "italic"
+                        style: Text.Outline
+                        styleColor: win.clockHalo
+                        horizontalAlignment: win.clockAlignLeft ? Text.AlignLeft : Text.AlignRight
+                    }
                 }
             }
         }
@@ -357,39 +499,46 @@ Variants {
             id: statsWidget
             widgetId: "stats"
             visible: Config.desktop.showStats
+            snapToGrid: Config.desktop.snapToGrid
+            gridSize: Config.desktop.gridSize
             onWidthChanged: Qt.callLater(win.applyLayout)
             onHeightChanged: Qt.callLater(win.applyLayout)
             onVisibleChanged: Qt.callLater(win.applyLayout)
             onMoved: (id, x, y) => win.saveLayout()
+            onContextRequested: (id, x, y) => win.openMenu(id, x, y)
 
-            Card {
-                width: Math.round(260 * win.scale)
-                strong: true
-                spacing: 6
+            ScaledContent {
+                factor: Config.desktop.statsScale
 
-                Meter {
-                    Layout.fillWidth: true
-                    glyph: Icons.cpu
-                    label: "CPU"
-                    value: SysStats.cpu
-                    barColor: Theme.accent
-                    valueText: Math.round(SysStats.cpu * 100) + "%"
-                }
-                Meter {
-                    Layout.fillWidth: true
-                    glyph: Icons.ram
-                    label: "RAM"
-                    value: SysStats.mem
-                    barColor: Theme.green
-                    valueText: Math.round(SysStats.mem * 100) + "%"
-                }
-                Meter {
-                    Layout.fillWidth: true
-                    glyph: Icons.disk
-                    label: "Disk"
-                    value: SysStats.disk
-                    barColor: Theme.yellow
-                    valueText: Math.round(SysStats.disk * 100) + "%"
+                Card {
+                    width: Math.round(260 * win.scale)
+                    strong: true
+                    spacing: 6
+
+                    Meter {
+                        Layout.fillWidth: true
+                        glyph: Icons.cpu
+                        label: "CPU"
+                        value: SysStats.cpu
+                        barColor: Theme.accent
+                        valueText: Math.round(SysStats.cpu * 100) + "%"
+                    }
+                    Meter {
+                        Layout.fillWidth: true
+                        glyph: Icons.ram
+                        label: "RAM"
+                        value: SysStats.mem
+                        barColor: Theme.green
+                        valueText: Math.round(SysStats.mem * 100) + "%"
+                    }
+                    Meter {
+                        Layout.fillWidth: true
+                        glyph: Icons.disk
+                        label: "Disk"
+                        value: SysStats.disk
+                        barColor: Theme.yellow
+                        valueText: Math.round(SysStats.disk * 100) + "%"
+                    }
                 }
             }
         }
@@ -399,41 +548,48 @@ Variants {
             id: mediaWidget
             widgetId: "media"
             visible: Config.desktop.showMedia && Media.player !== null && Media.title !== ""
+            snapToGrid: Config.desktop.snapToGrid
+            gridSize: Config.desktop.gridSize
             onWidthChanged: Qt.callLater(win.applyLayout)
             onHeightChanged: Qt.callLater(win.applyLayout)
             onVisibleChanged: Qt.callLater(win.applyLayout)
             onMoved: (id, x, y) => win.saveLayout()
+            onContextRequested: (id, x, y) => win.openMenu(id, x, y)
 
-            Card {
-                width: Math.round(260 * win.scale)
-                strong: true
-                spacing: 4
+            ScaledContent {
+                factor: Config.desktop.mediaScale
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
+                Card {
+                    width: Math.round(260 * win.scale)
+                    strong: true
+                    spacing: 4
 
-                    Glyph {
-                        text: Media.playing ? Icons.pause : Icons.play
-                        color: Theme.accent
-                    }
-                    ColumnLayout {
+                    RowLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 10
 
-                        Txt {
-                            text: Media.title
-                            font.bold: true
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                        Glyph {
+                            text: Media.playing ? Icons.pause : Icons.play
+                            color: Theme.accent
                         }
-                        Txt {
-                            visible: Media.artist !== ""
-                            text: Media.artist
-                            color: Theme.subtext
-                            font.pixelSize: Theme.fontSmall
-                            elide: Text.ElideRight
+                        ColumnLayout {
                             Layout.fillWidth: true
+                            spacing: 0
+
+                            Txt {
+                                text: Media.title
+                                font.bold: true
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Txt {
+                                visible: Media.artist !== ""
+                                text: Media.artist
+                                color: Theme.subtext
+                                font.pixelSize: Theme.fontSmall
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
                         }
                     }
                 }
@@ -445,43 +601,80 @@ Variants {
             id: batteryWidget
             widgetId: "battery"
             visible: Config.desktop.showBattery && Power.present
+            snapToGrid: Config.desktop.snapToGrid
+            gridSize: Config.desktop.gridSize
             onWidthChanged: Qt.callLater(win.applyLayout)
             onHeightChanged: Qt.callLater(win.applyLayout)
             onVisibleChanged: Qt.callLater(win.applyLayout)
             onMoved: (id, x, y) => win.saveLayout()
+            onContextRequested: (id, x, y) => win.openMenu(id, x, y)
 
-            Card {
-                width: Math.round(220 * win.scale)
-                strong: true
-                spacing: 2
+            ScaledContent {
+                factor: Config.desktop.batteryScale
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
+                Card {
+                    width: Math.round(220 * win.scale)
+                    strong: true
+                    spacing: 2
 
-                    Glyph {
-                        text: Power.icon
-                        color: Power.color
-                    }
-                    Txt {
-                        text: "Battery"
+                    RowLayout {
                         Layout.fillWidth: true
+                        spacing: 10
+
+                        Glyph {
+                            text: Power.icon
+                            color: Power.color
+                        }
+                        Txt {
+                            text: "Battery"
+                            Layout.fillWidth: true
+                        }
+                        Txt {
+                            text: Power.percent + "%"
+                            color: Power.color
+                            font.bold: true
+                        }
                     }
                     Txt {
-                        text: Power.percent + "%"
-                        color: Power.color
-                        font.bold: true
+                        visible: Power.eta !== ""
+                        text: Power.eta
+                        color: Theme.subtext
+                        font.pixelSize: Theme.fontSmall
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignRight
                     }
-                }
-                Txt {
-                    visible: Power.eta !== ""
-                    text: Power.eta
-                    color: Theme.subtext
-                    font.pixelSize: Theme.fontSmall
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignRight
                 }
             }
+        }
+
+        // ── right-click menu ─────────────────────────────────────────
+        MouseArea {
+            anchors.fill: parent
+            visible: win.menuOpen
+            enabled: win.menuOpen
+            acceptedButtons: Qt.AllButtons
+            z: 900
+            onClicked: win.closeMenu()
+        }
+
+        WidgetMenu {
+            id: widgetMenu
+            visible: win.menuOpen
+            z: 901
+            widgetId: win.menuWidgetId
+            title: win.menuTitle
+            clockWidget: win.menuWidgetId === "clock"
+            clockStyle: Config.desktop.clockStyle
+            scaleValue: win.menuScale
+            snapToGrid: Config.desktop.snapToGrid
+
+            x: Math.max(8, Math.min(win.menuX, win.width - width - 8))
+            y: Math.max(8, Math.min(win.menuY, win.height - height - 8))
+
+            onStyleSelected: style => Config.desktop.clockStyle = style
+            onScaleSelected: value => win.setScaleFor(win.menuWidgetId, value)
+            onResetPosition: win.resetWidgetPosition(win.menuWidgetId)
+            onHideWidget: win.hideWidget(win.menuWidgetId)
         }
     }
 }

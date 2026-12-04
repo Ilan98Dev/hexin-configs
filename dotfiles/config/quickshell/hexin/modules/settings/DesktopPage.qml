@@ -22,47 +22,8 @@ SettingsPage {
     }
 
     SettingRow {
-        title: "Default corner"
-        description: "Used for widgets you have not dragged yet. Move a widget on the desktop to place it."
-
-        Segmented {
-            options: [
-                {
-                    label: "Top left",
-                    value: "top-left"
-                },
-                {
-                    label: "Top right",
-                    value: "top-right"
-                },
-                {
-                    label: "Bottom left",
-                    value: "bottom-left"
-                },
-                {
-                    label: "Bottom right",
-                    value: "bottom-right"
-                }
-            ]
-            current: Config.desktop.position
-            onSelected: v => Config.desktop.position = v
-        }
-    }
-
-    SettingRow {
-        title: "Widget positions"
-        description: "Each widget remembers where you drop it, per monitor. Reset puts them back in the default corner."
-
-        ActionButton {
-            label: "Reset positions"
-            glyph: Icons.refresh
-            onClicked: Config.desktop.layout = "{}"
-        }
-    }
-
-    SettingRow {
-        title: "Scale"
-        description: "Grows the clock and the cards together."
+        title: "Global scale"
+        description: "Multiplies every widget size. Individual sizes are below."
 
         ValueSlider {
             from: 0.75
@@ -85,6 +46,46 @@ SettingsPage {
             decimals: 2
             value: Config.desktop.opacity
             onMoved: v => Config.desktop.opacity = v
+        }
+    }
+
+    SettingRow {
+        title: "Widget positions"
+        description: "Each widget remembers where you drop it, per monitor. Reset puts them back in the bottom-right corner."
+
+        ActionButton {
+            label: "Reset positions"
+            glyph: Icons.refresh
+            onClicked: Config.desktop.layout = "{}"
+        }
+    }
+
+    SectionLabel {
+        text: "Grid"
+    }
+
+    SettingRow {
+        title: "Snap to grid"
+        description: "Show a grid while dragging and snap the widget to it when you let go."
+
+        Toggle {
+            checked: Config.desktop.snapToGrid
+            onToggled: v => Config.desktop.snapToGrid = v
+        }
+    }
+
+    SettingRow {
+        title: "Grid size"
+        description: "Spacing of the snap grid."
+
+        ValueSlider {
+            from: 20
+            to: 80
+            step: 4
+            decimals: 0
+            suffix: " px"
+            value: Config.desktop.gridSize
+            onMoved: v => Config.desktop.gridSize = Math.round(v)
         }
     }
 
@@ -141,7 +142,95 @@ SettingsPage {
     }
 
     SectionLabel {
+        text: "Widget sizes"
+    }
+
+    SettingRow {
+        title: "Clock size"
+
+        ValueSlider {
+            from: 0.6
+            to: 1.8
+            step: 0.05
+            decimals: 2
+            suffix: "×"
+            value: Config.desktop.clockScale
+            onMoved: v => Config.desktop.clockScale = v
+        }
+    }
+
+    SettingRow {
+        title: "System readings size"
+
+        ValueSlider {
+            from: 0.6
+            to: 1.8
+            step: 0.05
+            decimals: 2
+            suffix: "×"
+            value: Config.desktop.statsScale
+            onMoved: v => Config.desktop.statsScale = v
+        }
+    }
+
+    SettingRow {
+        title: "Now playing size"
+
+        ValueSlider {
+            from: 0.6
+            to: 1.8
+            step: 0.05
+            decimals: 2
+            suffix: "×"
+            value: Config.desktop.mediaScale
+            onMoved: v => Config.desktop.mediaScale = v
+        }
+    }
+
+    SettingRow {
+        title: "Battery size"
+
+        ValueSlider {
+            from: 0.6
+            to: 1.8
+            step: 0.05
+            decimals: 2
+            suffix: "×"
+            value: Config.desktop.batteryScale
+            onMoved: v => Config.desktop.batteryScale = v
+        }
+    }
+
+    SectionLabel {
         text: "Clock"
+    }
+
+    SettingRow {
+        title: "Clock style"
+        description: "Weight and slant of the time and date."
+
+        Segmented {
+            options: [
+                {
+                    label: "Bold",
+                    value: "bold"
+                },
+                {
+                    label: "Regular",
+                    value: "regular"
+                },
+                {
+                    label: "Light",
+                    value: "light"
+                },
+                {
+                    label: "Italic",
+                    value: "italic"
+                }
+            ]
+            current: Config.desktop.clockStyle
+            onSelected: v => Config.desktop.clockStyle = v
+        }
     }
 
     SettingRow {
@@ -170,7 +259,7 @@ SettingsPage {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Theme.subtext
-            text: "The widgets use the same palette as the rest of the shell, so a wallpaper change with Auto (Matugen) retints them immediately."
+            text: "Right-click any widget on the desktop to change its clock style or size, reset its position, or hide it. The clock text aligns to the nearest side of the screen as you move it."
         }
     }
 }
