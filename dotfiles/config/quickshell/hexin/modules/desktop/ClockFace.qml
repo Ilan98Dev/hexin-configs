@@ -39,7 +39,7 @@ Item {
     readonly property real minuteAngle: nowDate.getMinutes() * 6
     readonly property real secondAngle: nowDate.getSeconds() * 6
 
-    implicitWidth: isCookie ? cookieSize : (isVertical ? Math.round(200 * scale) : Math.round(360 * scale))
+    implicitWidth: isCookie ? cookieSize : (isVertical ? Math.round(170 * scale) : Math.round(360 * scale))
     implicitHeight: {
         if (isCookie)
             return cookieColumn.implicitHeight;
