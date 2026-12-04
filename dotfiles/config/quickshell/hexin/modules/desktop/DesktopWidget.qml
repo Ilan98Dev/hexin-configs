@@ -1,0 +1,113 @@
+import QtQuick
+import qs.config
+
+// One desktop widget: a small draggable block placed straight on the
+// wallpaper. The owner supplies the content and this item sizes itself to it;
+// the drag gesture lives here so every widget behaves the same way.
+Item {
+    id: root
+
+    property string widgetId: ""
+    property int edgeMargin: 4
+    property bool draggable: true
+
+    readonly property bool hovered: dragArea.containsMouse
+    readonly property bool dragging: dragArea.activeDrag
+    readonly property bool active: hovered || dragging
+
+    signal moved(string id, real x, real y)
+
+    default property alias content: contentHost.data
+
+    implicitWidth: contentHost.childrenRect.width
+    implicitHeight: contentHost.childrenRect.height
+    // Collapse hidden widgets so they never take input.
+    width: visible ? implicitWidth : 0
+    height: visible ? implicitHeight : 0
+    opacity: Config.desktop.opacity
+
+    z: dragging ? 100 : (hovered ? 10 : 0)
+
+    Item {
+        id: contentHost
+    }
+
+    // A quiet outline on hover: the only hint needed that the widget can be
+    // grabbed, and it disappears as soon as the pointer leaves.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.active && root.draggable
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.alpha(Theme.accent, root.dragging ? 0.85 : 0.55)
+        radius: Theme.radiusSmall + 2
+
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Theme.animFast
+            }
+        }
+    }
+
+    // Manual drag instead of MouseArea's Drag group: mapping the pointer into
+    // the window every move keeps the grab offset stable even as the widget
+    // itself moves under the cursor.
+    MouseArea {
+        id: dragArea
+
+        anchors.fill: parent
+        enabled: root.draggable
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        cursorShape: activeDrag ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+        property bool activeDrag: false
+        property bool didDrag: false
+        property real pressX: 0
+        property real pressY: 0
+        property real originX: 0
+        property real originY: 0
+
+        function clamp(value, low, high) {
+            return Math.max(low, Math.min(high, value));
+        }
+
+        function onPressed(mouse) {
+            if (!root.parent)
+                return;
+            const point = mapToItem(root.parent, mouse.x, mouse.y);
+            pressX = point.x;
+            pressY = point.y;
+            originX = root.x;
+            originY = root.y;
+            didDrag = false;
+            activeDrag = false;
+        }
+
+        function onPositionChanged(mouse) {
+            if (!pressed || !root.parent)
+                return;
+
+            const point = mapToItem(root.parent, mouse.x, mouse.y);
+            const dx = point.x - pressX;
+            const dy = point.y - pressY;
+            if (!didDrag && Math.abs(dx) + Math.abs(dy) < 6)
+                return;
+
+            didDrag = true;
+            activeDrag = true;
+            root.x = clamp(originX + dx, root.edgeMargin, Math.max(root.edgeMargin, root.parent.width - root.width - root.edgeMargin));
+            root.y = clamp(originY + dy, root.edgeMargin, Math.max(root.edgeMargin, root.parent.height - root.height - root.edgeMargin));
+        }
+
+        function onReleased() {
+            if (didDrag)
+                root.moved(root.widgetId, root.x, root.y);
+            activeDrag = false;
+        }
+
+        function onCanceled() {
+            activeDrag = false;
+        }
+    }
+}

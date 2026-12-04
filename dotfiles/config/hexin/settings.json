@@ -69,6 +69,7 @@
         "clock24h": true,
         "clockSeconds": false,
         "enabled": true,
+        "layout": "{}",
         "opacity": 0.94,
         "position": "bottom-right",
         "scale": 1.0,

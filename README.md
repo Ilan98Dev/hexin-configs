@@ -52,7 +52,7 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
 - **Power & idle management** — battery alerts (low/critical notifications), power profiles with optional Game Mode Performance boost, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
 - **Portable settings export & import** — export `settings.json` to a portable bundle and restore/validate imported settings in Settings → General.
-- **Desktop widgets** — click-through on-screen desktop widgets for clock, system metrics, battery and media playback.
+- **Desktop widgets** — independently draggable on-screen widgets for clock, system metrics, battery and media playback; positions are remembered per monitor.
 - **Spotlight with window switching & package actions** — switch directly to open windows, run commands, search files, evaluate maths, or quickly install packages via `pkg <name>` or `#<name>`.
 - **Theme presets** — Hexin, Catppuccin (Mocha/Latte), Tokyo Night, Gruvbox, Nord,
   Rosé Pine, Dracula, plus **Auto (Matugen)** to derive the palette from the wallpaper.
@@ -265,11 +265,17 @@ take the file back. Saving restarts `hypridle`.
 
 ### Desktop widgets
 
-**Settings → Desktop** places a click-through panel on the wallpaper: clock, date,
+**Settings → Desktop** places independent widgets on the wallpaper: clock, date,
 CPU/memory/disk readings, now playing, and the battery on machines that have one.
-It lives on its own layer between the wallpaper and normal windows and has an empty
-input region, so it never takes a click. Corner, scale and opacity are configurable;
-the widgets follow the active palette, including Auto (Matugen).
+Each widget is its own draggable block — grab one and drop it where you want it.
+Positions are saved per monitor in `settings.json`, and **Reset positions** puts
+them back in the default corner. The default corner anchors widgets you have not
+moved yet; scale and opacity are configurable. The widgets follow the active
+palette, including Auto (Matugen).
+
+They live on their own layer between the wallpaper and normal windows. The layer
+accepts pointer input for dragging, while the bar and normal windows sit above it
+and receive clicks first.
 
 ### IPC
 

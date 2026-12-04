@@ -5,11 +5,11 @@ import qs.components
 
 SettingsPage {
     title: "Desktop"
-    subtitle: "Quiet widgets on the wallpaper: a clock, live readings, now playing and the battery."
+    subtitle: "Quiet widgets on the wallpaper: a clock, live readings, now playing and the battery. Drag any of them where you want."
 
     SettingRow {
         title: "Desktop widgets"
-        description: "Drawn on their own layer between the wallpaper and normal windows. The surface is click-through, so it never takes a click."
+        description: "Drawn on their own layer between the wallpaper and normal windows. Drag any widget to move it; the bar and normal windows still sit above and take clicks first."
 
         Toggle {
             checked: Config.desktop.enabled
@@ -22,7 +22,8 @@ SettingsPage {
     }
 
     SettingRow {
-        title: "Corner"
+        title: "Default corner"
+        description: "Used for widgets you have not dragged yet. Move a widget on the desktop to place it."
 
         Segmented {
             options: [
@@ -45,6 +46,17 @@ SettingsPage {
             ]
             current: Config.desktop.position
             onSelected: v => Config.desktop.position = v
+        }
+    }
+
+    SettingRow {
+        title: "Widget positions"
+        description: "Each widget remembers where you drop it, per monitor. Reset puts them back in the default corner."
+
+        ActionButton {
+            label: "Reset positions"
+            glyph: Icons.refresh
+            onClicked: Config.desktop.layout = "{}"
         }
     }
 

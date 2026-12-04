@@ -8,9 +8,14 @@ import qs.components
 
 // Desktop widgets: clock, system readings, now playing and battery.
 //
-// Lives on WlrLayer.Bottom, so it sits above the wallpaper and below every
-// normal window. The surface is click-through (an empty input mask), which
-// means it never steals a click from a window or the desktop.
+// Every widget is an independent draggable block (DesktopWidget.qml), like the
+// widget canvas in Ryoku. Positions are remembered per monitor in
+// Config.desktop.layout, so moving a widget survives restarts and reloads.
+//
+// The surface is a full-screen layer on WlrLayer.Bottom (above the wallpaper,
+// below normal windows). It accepts pointer input across the output so widgets
+// can be dragged; normal windows and the bar sit on higher layers and still
+// receive input first.
 Variants {
     model: Quickshell.screens
 
@@ -19,37 +24,30 @@ Variants {
 
         required property var modelData
 
-        readonly property string pos: Config.desktop.position
-        readonly property bool isTop: pos.startsWith("top")
-        readonly property bool isLeft: pos.endsWith("left")
         readonly property real scale: Math.max(0.6, Config.desktop.scale)
+        readonly property int edge: 32
+        readonly property int gap: Math.round(12 * scale)
+        readonly property bool isTop: Config.desktop.position.startsWith("top")
+        readonly property bool isLeft: Config.desktop.position.endsWith("left")
+        readonly property string screenKey: modelData ? (modelData.name || "") : ""
+        readonly property var widgetIds: ["clock", "stats", "media", "battery"]
 
         screen: modelData
         visible: Config.desktop.enabled
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         focusable: false
-        mask: Region {}
 
-        implicitWidth: Math.round(380 * scale)
-        implicitHeight: content.implicitHeight + 32
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
 
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "qs-desktop-widgets"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-        anchors {
-            top: isTop
-            bottom: !isTop
-            left: isLeft
-            right: !isLeft
-        }
-        margins {
-            top: isTop ? 32 : 0
-            bottom: !isTop ? 32 : 0
-            left: isLeft ? 32 : 0
-            right: !isLeft ? 32 : 0
-        }
 
         SystemClock {
             id: clock
@@ -85,15 +83,16 @@ Variants {
             sampleTimer.restart();
         }
 
-        // Average the wallpaper pixels behind the clock/date block. The image
-        // is cropped the same way Wallpaper.qml draws it (PreserveAspectCrop)
-        // and the theme's dim scrim is composited in before measuring.
+        // Average the wallpaper pixels behind the clock text. The image is
+        // cropped the same way Wallpaper.qml draws it (PreserveAspectCrop) and
+        // the theme's dim scrim is composited in before measuring.
         function paintSample(canvas) {
             const img = wallpaperImage;
-            if (img.status !== Image.Ready || img.implicitWidth <= 0 || img.implicitHeight <= 0)
+            if (!clockWidget.visible || img.status !== Image.Ready || img.implicitWidth <= 0 || img.implicitHeight <= 0)
                 return;
-            const screenW = win.screen ? win.screen.width : 0;
-            const screenH = win.screen ? win.screen.height : 0;
+
+            const screenW = win.width;
+            const screenH = win.height;
             if (screenW <= 0 || screenH <= 0)
                 return;
 
@@ -103,13 +102,16 @@ Variants {
             const offX = (screenW - drawW) / 2;
             const offY = (screenH - drawH) / 2;
 
-            // Widget and clock-block rectangles on screen (32px margins).
-            const wx = win.isLeft ? 32 : screenW - 32 - win.width;
-            const wy = win.isTop ? 32 : screenH - 32 - win.height;
-            const rx = wx + 16;
-            const ry = wy + 16;
-            const rw = Math.max(1, win.width - 32);
-            const rh = Math.max(1, Math.round(96 * win.scale));
+            // The clock text is left- or right-aligned inside a fixed-width
+            // widget, so only sample the side the text actually occupies.
+            const wx = clockWidget.x;
+            const wy = clockWidget.y;
+            const ww = Math.max(1, clockWidget.width);
+            const wh = Math.max(1, clockWidget.height);
+            const rx = win.isLeft ? wx : wx + ww * 0.3;
+            const rw = Math.max(1, win.isLeft ? ww * 0.7 : ww * 0.7);
+            const ry = wy;
+            const rh = wh;
 
             let ix = (rx - offX) / s;
             let iy = (ry - offY) / s;
@@ -150,13 +152,47 @@ Variants {
             clockOnLight = Theme.luminance(Theme.base) > 0.55;
             requestSample();
         }
-        onWidthChanged: requestSample()
-        onHeightChanged: requestSample()
-        onScaleChanged: requestSample()
+        onWidthChanged: {
+            requestSample();
+            Qt.callLater(applyLayout);
+        }
+        onHeightChanged: {
+            requestSample();
+            Qt.callLater(applyLayout);
+        }
+        onScaleChanged: Qt.callLater(applyLayout)
+        onIsTopChanged: Qt.callLater(applyLayout)
+        onIsLeftChanged: Qt.callLater(applyLayout)
 
         Connections {
             target: Config.wallpaper
             function onDimChanged() {
+                win.requestSample();
+            }
+        }
+
+        Connections {
+            target: Config.desktop
+            function onLayoutChanged() {
+                Qt.callLater(win.applyLayout);
+            }
+        }
+
+        Connections {
+            target: clockWidget
+            function onXChanged() {
+                win.requestSample();
+            }
+            function onYChanged() {
+                win.requestSample();
+            }
+            function onWidthChanged() {
+                win.requestSample();
+            }
+            function onHeightChanged() {
+                win.requestSample();
+            }
+            function onVisibleChanged() {
                 win.requestSample();
             }
         }
@@ -186,47 +222,149 @@ Variants {
             onTriggered: sampler.requestPaint()
         }
 
+        // ── saved layout ─────────────────────────────────────────────
+        // Config.desktop.layout holds { screenName: { widgetId: {x,y} } }.
+        // Widgets without an entry fall back to a stack in the default corner.
+        property bool applyingLayout: false
 
-        ColumnLayout {
-            id: content
+        function widgetItems() {
+            return [clockWidget, statsWidget, mediaWidget, batteryWidget];
+        }
 
-            anchors {
-                fill: parent
-                margins: 16
+        function parseLayout() {
+            try {
+                const parsed = JSON.parse(Config.desktop.layout || "{}");
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
             }
-            spacing: Math.round(10 * win.scale)
-            opacity: Config.desktop.opacity
+        }
 
-            Txt {
-                visible: Config.desktop.showClock
-                text: win.timeText
-                color: win.clockColor
-                font.pixelSize: Math.round(64 * win.scale)
-                font.bold: true
-                // Halo in the opposite tone keeps the clock readable while the
-                // wallpaper-aware colour settles on busy art.
-                style: Text.Outline
-                styleColor: win.clockHalo
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
+        function clamp(value, low, high) {
+            return Math.max(low, Math.min(high, value));
+        }
+
+        function applyLayout() {
+            if (applyingLayout || win.width <= 0 || win.height <= 0)
+                return;
+            if (clockWidget.dragging || statsWidget.dragging || mediaWidget.dragging || batteryWidget.dragging)
+                return;
+
+            applyingLayout = true;
+
+            const items = widgetItems();
+            const ids = widgetIds;
+            const all = parseLayout();
+            const perScreen = (all[win.screenKey] && typeof all[win.screenKey] === "object") ? all[win.screenKey] : {};
+
+            // Default vertical stack, measured from the configured corner.
+            let total = 0;
+            let first = true;
+            for (let i = 0; i < items.length; ++i) {
+                if (!items[i].visible)
+                    continue;
+                total += items[i].height;
+                if (!first)
+                    total += gap;
+                first = false;
             }
 
-            Txt {
-                visible: Config.desktop.showDate
-                text: win.dateText
-                color: win.dateColor
-                font.pixelSize: Math.round(15 * win.scale)
-                style: Text.Outline
-                styleColor: win.clockHalo
-                Layout.fillWidth: true
-                Layout.topMargin: -Math.round(8 * win.scale)
-                horizontalAlignment: Text.AlignRight
+            let slotY = isTop ? edge : Math.max(edge, win.height - edge - total);
+            for (let i = 0; i < items.length; ++i) {
+                const item = items[i];
+                if (!item.visible)
+                    continue;
+
+                const pos = perScreen[ids[i]];
+                const hasPos = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y);
+                const x = hasPos ? pos.x : (isLeft ? edge : win.width - edge - item.width);
+                const y = hasPos ? pos.y : slotY;
+
+                item.x = clamp(x, 4, Math.max(4, win.width - item.width - 4));
+                item.y = clamp(y, 4, Math.max(4, win.height - item.height - 4));
+
+                slotY += item.height + gap;
             }
+
+            applyingLayout = false;
+        }
+
+        function saveLayout() {
+            if (win.width <= 0)
+                return;
+
+            const items = widgetItems();
+            const ids = widgetIds;
+            const all = parseLayout();
+            const perScreen = {};
+
+            for (let i = 0; i < items.length; ++i) {
+                if (!items[i].visible)
+                    continue;
+                perScreen[ids[i]] = {
+                    x: Math.round(items[i].x),
+                    y: Math.round(items[i].y)
+                };
+            }
+
+            all[win.screenKey] = perScreen;
+            Config.desktop.layout = JSON.stringify(all);
+        }
+
+        Component.onCompleted: Qt.callLater(applyLayout)
+
+        // ── clock ────────────────────────────────────────────────────
+        DesktopWidget {
+            id: clockWidget
+            widgetId: "clock"
+            visible: Config.desktop.showClock || Config.desktop.showDate
+            onWidthChanged: Qt.callLater(win.applyLayout)
+            onHeightChanged: Qt.callLater(win.applyLayout)
+            onVisibleChanged: Qt.callLater(win.applyLayout)
+            onMoved: (id, x, y) => win.saveLayout()
+
+            Column {
+                width: Math.round(360 * win.scale)
+                spacing: -Math.round(4 * win.scale)
+
+                Txt {
+                    visible: Config.desktop.showClock
+                    width: parent.width
+                    text: win.timeText
+                    color: win.clockColor
+                    font.pixelSize: Math.round(64 * win.scale)
+                    font.bold: true
+                    style: Text.Outline
+                    styleColor: win.clockHalo
+                    horizontalAlignment: win.isLeft ? Text.AlignLeft : Text.AlignRight
+                }
+
+                Txt {
+                    visible: Config.desktop.showDate
+                    width: parent.width
+                    text: win.dateText
+                    color: win.dateColor
+                    font.pixelSize: Math.round(15 * win.scale)
+                    style: Text.Outline
+                    styleColor: win.clockHalo
+                    horizontalAlignment: win.isLeft ? Text.AlignLeft : Text.AlignRight
+                }
+            }
+        }
+
+        // ── system readings ──────────────────────────────────────────
+        DesktopWidget {
+            id: statsWidget
+            widgetId: "stats"
+            visible: Config.desktop.showStats
+            onWidthChanged: Qt.callLater(win.applyLayout)
+            onHeightChanged: Qt.callLater(win.applyLayout)
+            onVisibleChanged: Qt.callLater(win.applyLayout)
+            onMoved: (id, x, y) => win.saveLayout()
 
             Card {
-                visible: Config.desktop.showStats
+                width: Math.round(260 * win.scale)
                 strong: true
-                Layout.fillWidth: true
                 spacing: 6
 
                 Meter {
@@ -254,11 +392,21 @@ Variants {
                     valueText: Math.round(SysStats.disk * 100) + "%"
                 }
             }
+        }
+
+        // ── now playing ──────────────────────────────────────────────
+        DesktopWidget {
+            id: mediaWidget
+            widgetId: "media"
+            visible: Config.desktop.showMedia && Media.player !== null && Media.title !== ""
+            onWidthChanged: Qt.callLater(win.applyLayout)
+            onHeightChanged: Qt.callLater(win.applyLayout)
+            onVisibleChanged: Qt.callLater(win.applyLayout)
+            onMoved: (id, x, y) => win.saveLayout()
 
             Card {
-                visible: Config.desktop.showMedia && Media.player !== null && Media.title !== ""
+                width: Math.round(260 * win.scale)
                 strong: true
-                Layout.fillWidth: true
                 spacing: 4
 
                 RowLayout {
@@ -290,11 +438,21 @@ Variants {
                     }
                 }
             }
+        }
+
+        // ── battery ──────────────────────────────────────────────────
+        DesktopWidget {
+            id: batteryWidget
+            widgetId: "battery"
+            visible: Config.desktop.showBattery && Power.present
+            onWidthChanged: Qt.callLater(win.applyLayout)
+            onHeightChanged: Qt.callLater(win.applyLayout)
+            onVisibleChanged: Qt.callLater(win.applyLayout)
+            onMoved: (id, x, y) => win.saveLayout()
 
             Card {
-                visible: Config.desktop.showBattery && Power.present
+                width: Math.round(220 * win.scale)
                 strong: true
-                Layout.fillWidth: true
                 spacing: 2
 
                 RowLayout {

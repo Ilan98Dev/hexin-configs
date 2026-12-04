@@ -186,11 +186,14 @@ Singleton {
             }
 
             // Desktop widgets drawn on their own layer between the wallpaper
-            // and normal windows. Purely informational: the surface is
-            // click-through, so it never steals a click from the desktop.
+            // and normal windows. Each widget is independently draggable; the
+            // surface takes pointer input for drags, while the bar and normal
+            // windows stay on higher layers and receive clicks first.
             property JsonObject desktop: JsonObject {
                 property bool enabled: true
-                property string position: "bottom-right" // bottom-right | bottom-left | top-right | top-left
+                property string position: "bottom-right" // default corner: bottom-right | bottom-left | top-right | top-left
+                // { "screenName": { "clock": {x,y}, ... } } — filled when a widget is dragged.
+                property string layout: "{}"
                 property bool showClock: true
                 property bool showDate: true
                 property bool showStats: true
