@@ -207,25 +207,21 @@ SettingsPage {
 
     SettingRow {
         title: "Clock style"
-        description: "Weight and slant of the time and date."
+        description: "Horizontal is the classic digital clock, Vertical is the Android stacked clock, and Cookie is the Material You analog face."
 
         Segmented {
             options: [
                 {
-                    label: "Bold",
-                    value: "bold"
+                    label: "Horizontal",
+                    value: "horizontal"
                 },
                 {
-                    label: "Regular",
-                    value: "regular"
+                    label: "Vertical",
+                    value: "vertical"
                 },
                 {
-                    label: "Light",
-                    value: "light"
-                },
-                {
-                    label: "Italic",
-                    value: "italic"
+                    label: "Cookie",
+                    value: "cookie"
                 }
             ]
             current: Config.desktop.clockStyle

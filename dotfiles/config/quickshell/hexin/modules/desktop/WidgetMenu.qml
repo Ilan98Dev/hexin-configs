@@ -11,7 +11,7 @@ Rectangle {
     property string widgetId: ""
     property string title: ""
     property bool clockWidget: false
-    property string clockStyle: "bold"
+    property string clockStyle: "horizontal"
     property real scaleValue: 1.0
     property bool snapToGrid: true
 
@@ -69,20 +69,16 @@ Rectangle {
                 Repeater {
                     model: [
                         {
-                            label: "Bold",
-                            value: "bold"
+                            label: "Horizontal",
+                            value: "horizontal"
                         },
                         {
-                            label: "Regular",
-                            value: "regular"
+                            label: "Vertical",
+                            value: "vertical"
                         },
                         {
-                            label: "Light",
-                            value: "light"
-                        },
-                        {
-                            label: "Italic",
-                            value: "italic"
+                            label: "Cookie",
+                            value: "cookie"
                         }
                     ]
 

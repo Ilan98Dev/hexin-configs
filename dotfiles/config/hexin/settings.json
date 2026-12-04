@@ -70,7 +70,7 @@
         "clock24h": true,
         "clockScale": 1.0,
         "clockSeconds": false,
-        "clockStyle": "bold",
+        "clockStyle": "horizontal",
         "enabled": true,
         "gridSize": 40,
         "layout": "{}",

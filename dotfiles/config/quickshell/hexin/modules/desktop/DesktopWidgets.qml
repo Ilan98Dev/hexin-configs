@@ -58,6 +58,8 @@ Variants {
 
         readonly property string timeText: Qt.formatDateTime(clock.date, Config.desktop.clock24h ? (Config.desktop.clockSeconds ? "HH:mm:ss" : "HH:mm") : (Config.desktop.clockSeconds ? "h:mm:ss AP" : "h:mm AP"))
         readonly property string dateText: Qt.formatDateTime(clock.date, "dddd d MMMM")
+        readonly property string weekdayText: Qt.formatDateTime(clock.date, "dddd")
+        readonly property string shortDateText: Qt.formatDateTime(clock.date, "ddd d MMM")
 
         // ── wallpaper-aware clock colour ──────────────────────────────
         // The clock sits straight on the wallpaper, so pick black or white
@@ -460,36 +462,22 @@ Variants {
             ScaledContent {
                 factor: Config.desktop.clockScale
 
-                Column {
-                    width: Math.round(360 * win.scale)
-                    spacing: -Math.round(4 * win.scale)
-
-                    Txt {
-                        visible: Config.desktop.showClock
-                        width: parent.width
-                        text: win.timeText
-                        color: win.clockColor
-                        font.pixelSize: Math.round(64 * win.scale)
-                        font.bold: Config.desktop.clockStyle === "bold"
-                        font.weight: Config.desktop.clockStyle === "light" ? Font.Light : Font.Normal
-                        font.italic: Config.desktop.clockStyle === "italic"
-                        style: Text.Outline
-                        styleColor: win.clockHalo
-                        horizontalAlignment: win.clockAlignLeft ? Text.AlignLeft : Text.AlignRight
-                    }
-
-                    Txt {
-                        visible: Config.desktop.showDate
-                        width: parent.width
-                        text: win.dateText
-                        color: win.dateColor
-                        font.pixelSize: Math.round(15 * win.scale)
-                        font.weight: Config.desktop.clockStyle === "light" ? Font.Light : Font.Normal
-                        font.italic: Config.desktop.clockStyle === "italic"
-                        style: Text.Outline
-                        styleColor: win.clockHalo
-                        horizontalAlignment: win.clockAlignLeft ? Text.AlignLeft : Text.AlignRight
-                    }
+                ClockFace {
+                    style: Config.desktop.clockStyle
+                    showTime: Config.desktop.showClock
+                    showDate: Config.desktop.showDate
+                    timeText: win.timeText
+                    dateText: win.dateText
+                    weekdayText: win.weekdayText
+                    shortDateText: win.shortDateText
+                    nowDate: clock.date
+                    timeColor: win.clockColor
+                    dateColor: win.dateColor
+                    haloColor: win.clockHalo
+                    faceColor: Theme.accent
+                    faceInk: Theme.onAccent
+                    alignLeft: win.clockAlignLeft
+                    scale: win.scale
                 }
             }
         }

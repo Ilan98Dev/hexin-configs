@@ -198,7 +198,7 @@ Singleton {
                 property bool showStats: true
                 property bool showMedia: true
                 property bool showBattery: true
-                property string clockStyle: "bold" // bold | regular | light | italic
+                property string clockStyle: "horizontal" // horizontal | vertical | cookie
                 property bool clock24h: true
                 property bool clockSeconds: false
                 property real scale: 1.0
