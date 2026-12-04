@@ -5,7 +5,7 @@ import qs.components
 // The desktop clock face. Three layouts, each sized from its own content so the
 // draggable widget hugs it exactly:
 //   horizontal — classic digital: time over date
-//   vertical   — the hour stacked over the minutes, Android lock-screen style
+//   vertical   — the Pixel clock: four oversized digits in a 2×2 block
 //   cookie     — Material You scalloped face with hands and a date chip
 Item {
     id: root
@@ -16,12 +16,8 @@ Item {
     property bool showSeconds: false
     property string timeText: ""
     property string dateText: ""
-    property string weekdayText: ""
     property string shortDateText: ""
-    property string hourText: ""
-    property string minuteText: ""
-    property string secondText: ""
-    property string suffixText: ""
+    property string digitsText: ""
     property date nowDate: new Date()
     property color timeColor: "#ffffff"
     property color dateColor: "#ffffff"
@@ -35,11 +31,25 @@ Item {
     readonly property bool isCookie: style === "cookie"
     readonly property int textAlign: alignLeft ? Text.AlignLeft : Text.AlignRight
     readonly property real cookieSize: Math.round(178 * scale)
+
+    // Pixel face geometry, lifted from Ryoku's vertical PixelClock: four glyph
+    // tiles that deliberately overlap, soft digits at the outer corners and
+    // full-strength digits on the anti-diagonal.
+    readonly property real pixelW: Math.round(276 * scale)
+    readonly property real pixelH: Math.round(252 * scale)
+    readonly property real pixelTileW: pixelW * 0.66
+    readonly property real pixelTileH: pixelH * 0.66
+    readonly property real pixelGlyph: pixelH * 0.66
+    readonly property real pixelX1: pixelW * 0.30
+    readonly property real pixelY1: pixelH * -0.04
+    readonly property real pixelY2: pixelH * 0.42
+    readonly property string pixelDigits: digitsText.length >= 4 ? digitsText : ("0000" + digitsText).slice(-4)
+
     readonly property real hourAngle: ((nowDate.getHours() % 12) + nowDate.getMinutes() / 60) * 30
     readonly property real minuteAngle: nowDate.getMinutes() * 6
     readonly property real secondAngle: nowDate.getSeconds() * 6
 
-    implicitWidth: isCookie ? cookieSize : (isVertical ? Math.round(170 * scale) : Math.round(360 * scale))
+    implicitWidth: isCookie ? cookieSize : (isVertical ? pixelW : Math.round(360 * scale))
     implicitHeight: {
         if (isCookie)
             return cookieColumn.implicitHeight;
@@ -82,95 +92,75 @@ Item {
         }
     }
 
-    // ── vertical (stacked hour / minutes) ────────────────────────
+    // ── vertical (Ryoku Pixel 2×2) ───────────────────────────────
     Column {
         id: verticalFace
 
         visible: root.isVertical
-        width: root.width
-        spacing: -Math.round(2 * root.scale)
-
-        Txt {
-            visible: root.showDate
-            width: parent.width
-            text: root.weekdayText.toUpperCase()
-            color: root.dateColor
-            font.pixelSize: Math.round(12 * root.scale)
-            font.letterSpacing: Math.round(2 * root.scale)
-            font.weight: Font.DemiBold
-            style: Text.Outline
-            styleColor: root.haloColor
-            horizontalAlignment: root.textAlign
-        }
-
-        Txt {
-            visible: root.showDate
-            width: parent.width
-            text: root.shortDateText
-            color: root.dateColor
-            font.pixelSize: Math.round(19 * root.scale)
-            style: Text.Outline
-            styleColor: root.haloColor
-            horizontalAlignment: root.textAlign
-        }
+        width: root.pixelW
+        spacing: Math.round(2 * root.scale)
 
         Item {
-            visible: root.showDate && root.showTime
-            width: 1
-            height: Math.round(6 * root.scale)
+            id: pixelStage
+
+            visible: root.showTime
+            width: root.pixelW
+            height: root.pixelH
+
+            Repeater {
+                model: [
+                    {
+                        glyph: root.pixelDigits.charAt(0),
+                        x: 0,
+                        y: root.pixelY1,
+                        soft: true
+                    },
+                    {
+                        glyph: root.pixelDigits.charAt(1),
+                        x: root.pixelX1,
+                        y: root.pixelY1,
+                        soft: false
+                    },
+                    {
+                        glyph: root.pixelDigits.charAt(2),
+                        x: 0,
+                        y: root.pixelY2,
+                        soft: false
+                    },
+                    {
+                        glyph: root.pixelDigits.charAt(3),
+                        x: root.pixelX1,
+                        y: root.pixelY2,
+                        soft: true
+                    }
+                ]
+
+                Txt {
+                    required property var modelData
+
+                    x: modelData.x
+                    y: modelData.y
+                    width: root.pixelTileW
+                    height: root.pixelTileH
+                    text: modelData.glyph
+                    color: modelData.soft ? Qt.alpha(root.timeColor, 0.42) : root.timeColor
+                    font.pixelSize: Math.round(root.pixelGlyph)
+                    font.bold: true
+                    font.letterSpacing: -Math.round(4 * root.scale)
+                    style: Text.Outline
+                    styleColor: root.haloColor
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
         }
 
         Txt {
-            visible: root.showTime
-            width: parent.width
-            text: root.hourText
-            color: root.timeColor
-            font.pixelSize: Math.round(62 * root.scale)
-            font.bold: true
-            font.letterSpacing: -Math.round(1 * root.scale)
-            style: Text.Outline
-            styleColor: root.haloColor
-            horizontalAlignment: root.textAlign
-        }
-
-        Row {
-            id: minuteRow
-
-            visible: root.showTime
-            x: root.alignLeft ? 0 : parent.width - width
-            spacing: Math.round(7 * root.scale)
-
-            Txt {
-                id: minuteLabel
-
-                text: root.minuteText
-                color: root.timeColor
-                font.pixelSize: Math.round(62 * root.scale)
-                font.bold: true
-                font.letterSpacing: -Math.round(1 * root.scale)
-                style: Text.Outline
-                styleColor: root.haloColor
-            }
-
-            Txt {
-                visible: root.suffixText !== ""
-                text: root.suffixText
-                color: root.dateColor
-                font.pixelSize: Math.round(19 * root.scale)
-                font.weight: Font.DemiBold
-                height: minuteLabel.height
-                verticalAlignment: Text.AlignBottom
-                style: Text.Outline
-                styleColor: root.haloColor
-            }
-        }
-
-        Txt {
-            visible: root.showTime && root.showSeconds && root.secondText !== ""
-            width: parent.width
-            text: root.secondText
+            visible: root.showDate
+            width: root.pixelW
+            text: root.shortDateText !== "" ? root.shortDateText : root.dateText
             color: root.dateColor
-            font.pixelSize: Math.round(24 * root.scale)
+            font.pixelSize: Math.round(16 * root.scale)
             font.weight: Font.DemiBold
             style: Text.Outline
             styleColor: root.haloColor

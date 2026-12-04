@@ -58,12 +58,9 @@ Variants {
 
         readonly property string timeText: Qt.formatDateTime(clock.date, Config.desktop.clock24h ? (Config.desktop.clockSeconds ? "HH:mm:ss" : "HH:mm") : (Config.desktop.clockSeconds ? "h:mm:ss AP" : "h:mm AP"))
         readonly property string dateText: Qt.formatDateTime(clock.date, "dddd d MMMM")
-        readonly property string weekdayText: Qt.formatDateTime(clock.date, "dddd")
         readonly property string shortDateText: Qt.formatDateTime(clock.date, "d MMM")
-        readonly property string hourText: Qt.formatDateTime(clock.date, Config.desktop.clock24h ? "H" : "h")
-        readonly property string minuteText: Qt.formatDateTime(clock.date, "mm")
-        readonly property string secondText: Config.desktop.clockSeconds ? Qt.formatDateTime(clock.date, "ss") : ""
-        readonly property string suffixText: Config.desktop.clock24h ? "" : Qt.formatDateTime(clock.date, "AP")
+        // Four glyphs for the Pixel face, zero-padded so 3:28 AM reads 0328.
+        readonly property string digitsText: Qt.formatDateTime(clock.date, Config.desktop.clock24h ? "HHmm" : "hhmm")
 
         // ── wallpaper-aware clock colour ──────────────────────────────
         // The clock sits straight on the wallpaper, so pick black or white
@@ -473,12 +470,8 @@ Variants {
                     showSeconds: Config.desktop.clockSeconds
                     timeText: win.timeText
                     dateText: win.dateText
-                    weekdayText: win.weekdayText
                     shortDateText: win.shortDateText
-                    hourText: win.hourText
-                    minuteText: win.minuteText
-                    secondText: win.secondText
-                    suffixText: win.suffixText
+                    digitsText: win.digitsText
                     nowDate: clock.date
                     timeColor: win.clockColor
                     dateColor: win.dateColor

@@ -103,11 +103,7 @@ Item {
         }
 
         function onPositionChanged(mouse) {
-            if (rightPress || !root.parent)
-                return;
-            // `pressed` is the normal case; the button mask keeps the drag
-            // alive if the platform reports the grab as canceled mid-move.
-            if (!pressed && !(mouse.buttons & Qt.LeftButton))
+            if (!pressed || rightPress || !root.parent)
                 return;
 
             const point = mapToItem(root.parent, mouse.x, mouse.y);

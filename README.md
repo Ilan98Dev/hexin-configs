@@ -274,8 +274,8 @@ them back in the bottom-right corner.
 With **Snap to grid** on, a grid appears while you drag and the widget snaps to it
 on release; the grid spacing is configurable. The clock aligns its text to the
 nearest side of the screen as you move it, and has three faces: **Horizontal**
-(classic digital), **Vertical** (hour stacked over the minutes, Android
-lock-screen style) and **Cookie** (the Material You analog face). Global scale, per-widget sizes, opacity and the clock
+(classic digital), **Vertical** (Ryoku's Pixel clock — four oversized digits in a
+2×2 block) and **Cookie** (the Material You analog face). Global scale, per-widget sizes, opacity and the clock
 face are all in Settings, and right-clicking a widget opens the same controls
 plus reset-position and hide. The widgets follow the active palette, including
 Auto (Matugen).
