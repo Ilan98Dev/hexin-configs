@@ -65,7 +65,7 @@ Item {
         cursorShape: activeDrag ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         property bool activeDrag: false
-        property bool leftPressed: false
+        property bool rightPress: false
         property bool didDrag: false
         property real pressX: 0
         property real pressY: 0
@@ -84,10 +84,16 @@ Item {
         }
 
         function onPressed(mouse) {
-            if (mouse.button !== Qt.LeftButton || !root.parent)
+            if (!root.parent)
                 return;
+
+            // Only a right press opens the menu; a left press (or a platform
+            // that reports NoButton for a tap) starts a drag.
+            rightPress = mouse.button === Qt.RightButton;
+            if (rightPress)
+                return;
+
             const point = mapToItem(root.parent, mouse.x, mouse.y);
-            leftPressed = true;
             pressX = point.x;
             pressY = point.y;
             originX = root.x;
@@ -97,7 +103,11 @@ Item {
         }
 
         function onPositionChanged(mouse) {
-            if (!leftPressed || !root.parent)
+            if (rightPress || !root.parent)
+                return;
+            // `pressed` is the normal case; the button mask keeps the drag
+            // alive if the platform reports the grab as canceled mid-move.
+            if (!pressed && !(mouse.buttons & Qt.LeftButton))
                 return;
 
             const point = mapToItem(root.parent, mouse.x, mouse.y);
@@ -112,11 +122,7 @@ Item {
             root.y = clamp(originY + dy, root.edgeMargin, Math.max(root.edgeMargin, root.parent.height - root.height - root.edgeMargin));
         }
 
-        function onReleased(mouse) {
-            if (mouse.button !== Qt.LeftButton)
-                return;
-
-            leftPressed = false;
+        function onReleased() {
             if (didDrag) {
                 if (root.snapToGrid && root.gridSize > 0) {
                     const step = root.gridSize;
@@ -125,11 +131,13 @@ Item {
                 }
                 root.moved(root.widgetId, root.x, root.y);
             }
+            rightPress = false;
             activeDrag = false;
+            didDrag = false;
         }
 
         function onCanceled() {
-            leftPressed = false;
+            rightPress = false;
             activeDrag = false;
         }
     }

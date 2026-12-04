@@ -207,7 +207,7 @@ SettingsPage {
 
     SettingRow {
         title: "Clock style"
-        description: "Horizontal is the classic digital clock, Vertical is the Android stacked clock, and Cookie is the Material You analog face."
+        description: "Horizontal is the classic digital clock, Vertical stacks the hour over the minutes, and Cookie is the Material You analog face."
 
         Segmented {
             options: [

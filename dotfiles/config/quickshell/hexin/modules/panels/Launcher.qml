@@ -90,9 +90,10 @@ Rectangle {
     function launch(app) {
         if (!app)
             return;
-        Panels.close();
 
         // DesktopEntry.execute() ignores Terminal=true, so honour it here.
+        // Run this before closing: Panels.close() lets the host Loader destroy
+        // this panel, so nothing should depend on it afterwards.
         const term = String(Config.apps.terminal || "").trim();
         if (app.runInTerminal && term !== "") {
             const cmd = ["sh", "-c", term + ' -e "$@"', "sh"].concat(Array.from(app.command || []));
@@ -106,6 +107,8 @@ Rectangle {
         } else {
             app.execute();
         }
+
+        Panels.close();
     }
 
     readonly property string style: Config.apps.launcherStyle || "list"

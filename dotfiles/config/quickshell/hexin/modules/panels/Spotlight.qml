@@ -457,7 +457,11 @@ Rectangle {
     function activate(r) {
         if (!r)
             return;
-        Panels.close();
+
+        // Run the action BEFORE closing: Panels.close() lets the host Loader
+        // destroy this panel, so calling a method afterwards would run on a
+        // destroyed object ("Property 'launchApp' ... is not a function").
+        let keepsPanel = false;
 
         if (r.kind === "app") {
             launchApp(r.app);
@@ -477,8 +481,11 @@ Rectangle {
         } else if (r.kind === "math") {
             Quickshell.execDetached(["sh", "-c", "printf %s " + Search.shellQuote(r.copy) + " | wl-copy"]);
         } else if (r.kind === "action") {
-            runAction(r.action);
+            keepsPanel = runAction(r.action);
         }
+
+        if (!keepsPanel)
+            Panels.close();
     }
 
     function launchApp(app) {
@@ -505,22 +512,38 @@ Rectangle {
             Quickshell.execDetached(["xdg-open", url]);
     }
 
+    // Returns true when the action opened another panel/window and the host
+    // should not close the shell's panel stack afterwards.
     function runAction(id) {
-        if (id === "lock")
+        if (id === "lock") {
             Actions.lock();
-        else if (id === "settings")
+            return false;
+        }
+        if (id === "settings") {
             Panels.openSettings();
-        else if (id === "control")
+            return true;
+        }
+        if (id === "control") {
             Panels.toggle("control");
-        else if (id === "wallpaper")
+            return true;
+        }
+        if (id === "wallpaper") {
             Panels.toggle("wallpaper");
-        else if (id === "keybinds")
+            return true;
+        }
+        if (id === "keybinds") {
             Panels.toggle("keybinds");
-        else if (id === "clipboard")
+            return true;
+        }
+        if (id === "clipboard") {
             Panels.toggle("clipboard");
-        else if (id === "agent")
+            return true;
+        }
+        if (id === "agent") {
             HexinAgent.toggle();
-        else if (id === "screenshot")
+            return false;
+        }
+        if (id === "screenshot")
             Actions.screenshot();
         else if (id === "record")
             Recorder.startFull();
@@ -538,6 +561,7 @@ Rectangle {
             Actions.reboot();
         else if (id === "shutdown")
             Actions.shutdown();
+        return false;
     }
 
     function move(delta) {
