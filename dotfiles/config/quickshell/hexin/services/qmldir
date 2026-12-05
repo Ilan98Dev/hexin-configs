@@ -2,6 +2,7 @@ singleton GlobalTheme 1.0 GlobalTheme.qml
 singleton Actions 1.0 Actions.qml
 singleton Audio 1.0 Audio.qml
 singleton Brightness 1.0 Brightness.qml
+singleton Cava 1.0 Cava.qml
 singleton Hypr 1.0 Hypr.qml
 singleton Keybinds 1.0 Keybinds.qml
 singleton Lock 1.0 Lock.qml

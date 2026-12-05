@@ -537,7 +537,7 @@ Variants {
         DesktopWidget {
             id: mediaWidget
             widgetId: "media"
-            visible: Config.desktop.showMedia && Media.player !== null && Media.title !== ""
+            visible: Config.desktop.showMedia
             snapToGrid: Config.desktop.snapToGrid
             gridSize: Config.desktop.gridSize
             onWidthChanged: Qt.callLater(win.applyLayout)
@@ -554,20 +554,28 @@ Variants {
                     strong: true
                     spacing: 4
 
+                    CavaBars {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.round(20 * win.scale)
+                        barCount: Cava.barCount
+                        levels: Cava.levels
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
 
                         Glyph {
-                            text: Media.playing ? Icons.pause : Icons.play
-                            color: Theme.accent
+                            text: !Media.player ? Icons.music : (Media.playing ? Icons.pause : Icons.play)
+                            color: Media.player ? Theme.accent : Theme.subtext
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 0
 
                             Txt {
-                                text: Media.title
+                                text: Media.title !== "" ? Media.title : "Nothing playing"
+                                color: Media.title !== "" ? Theme.text : Theme.subtext
                                 font.bold: true
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true

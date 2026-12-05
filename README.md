@@ -52,7 +52,7 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
 - **Power & idle management** — battery alerts (low/critical notifications), power profiles with optional Game Mode Performance boost, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
 - **Portable settings export & import** — export `settings.json` to a portable bundle and restore/validate imported settings in Settings → General.
-- **Desktop widgets** — independently draggable on-screen widgets for clock, system metrics, battery and media playback, with snap-to-grid, per-monitor positions, three clock faces (horizontal, vertical, cookie) and per-widget sizes.
+- **Desktop widgets** — independently draggable on-screen widgets for clock, system metrics, battery and media playback, with snap-to-grid, per-monitor positions, three clock faces (horizontal, vertical, cookie) and per-widget sizes. The music widget is always visible, shows “Nothing playing” when idle, and carries a live cava equaliser.
 - **Spotlight with window switching & package actions** — switch directly to open windows, run commands, search files, evaluate maths, or quickly install packages via `pkg <name>` or `#<name>`.
 - **Theme presets** — Hexin, Catppuccin (Mocha/Latte), Tokyo Night, Gruvbox, Nord,
   Rosé Pine, Dracula, plus **Auto (Matugen)** to derive the palette from the wallpaper.
@@ -84,7 +84,7 @@ commands, install packages and diagnose crashes — always behind an approval ca
 | `pipewire`, `pipewire-pulse`, `wireplumber` (skipped if already present) | |
 | `networkmanager`, `bluez`, `bluez-utils`, `upower`, `libnotify` | |
 | `kitty`, `nautilus`, `pavucontrol`, `spotify-launcher`, `neovim` | |
-| `matugen`, `python`, `lua`, `ydotool`, `gpu-screen-recorder`, `pacman-contrib` | |
+| `matugen`, `python`, `lua`, `ydotool`, `gpu-screen-recorder`, `cava`, `pacman-contrib` | |
 | `ttf-jetbrains-mono-nerd`, `qt6ct`, `git`, `base-devel` | |
 
 Optional extras: `btrfs-progs` enables the snapshot button in Settings → System
@@ -272,7 +272,10 @@ Positions are saved per monitor in `settings.json`, and **Reset positions** puts
 them back in the bottom-right corner.
 
 With **Snap to grid** on, a grid appears while you drag and the widget snaps to it
-on release; the grid spacing is configurable. The clock aligns its text to the
+on release; the grid spacing is configurable. The music widget is always on the
+desktop (unless you hide it) and shows **Nothing playing** when no player has a
+track; a compact **cava** equaliser runs along its top and follows system audio.
+The clock aligns its text to the
 nearest side of the screen as you move it, and has three faces: **Horizontal**
 (classic digital), **Vertical** (the Pixel clock — four oversized digits in a
 2×2 block) and **Cookie** (the Material You analog face). Global scale, per-widget sizes, opacity and the clock

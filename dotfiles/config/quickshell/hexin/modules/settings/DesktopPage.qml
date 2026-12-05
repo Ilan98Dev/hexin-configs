@@ -123,7 +123,7 @@ SettingsPage {
 
     SettingRow {
         title: "Now playing"
-        description: "Shown only while a media player has a track."
+        description: "Always visible, with a live cava equaliser. Shows “Nothing playing” until a player has a track."
 
         Toggle {
             checked: Config.desktop.showMedia

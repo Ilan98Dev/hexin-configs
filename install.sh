@@ -113,6 +113,7 @@ PACMAN_PKGS=(
   lua
   ydotool
   gpu-screen-recorder
+  cava
   spotify-launcher
   nautilus
   pavucontrol
