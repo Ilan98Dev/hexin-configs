@@ -14,7 +14,7 @@ Item {
 
     readonly property real barWidth: Math.max(1, (width - gap * (barCount - 1)) / barCount)
 
-    implicitHeight: 36
+    implicitHeight: 72
     implicitWidth: 200
     clip: false
 
