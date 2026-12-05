@@ -51,7 +51,7 @@ SettingsPage {
 
     SettingRow {
         title: "Widget positions"
-        description: "Each widget remembers where you drop it, per monitor. Reset puts them back in the bottom-right corner."
+        description: "Each widget remembers where you drop it, per monitor. Reset puts the other widgets back in the bottom-right corner and the music widget bottom-centre."
 
         ActionButton {
             label: "Reset positions"

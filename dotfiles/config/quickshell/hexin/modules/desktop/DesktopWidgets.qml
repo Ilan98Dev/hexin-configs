@@ -350,11 +350,17 @@ Variants {
             const all = parseLayout();
             const perScreen = (all[win.screenKey] && typeof all[win.screenKey] === "object") ? all[win.screenKey] : {};
 
-            // Default vertical stack, anchored to the bottom-right corner.
+            // Unplaced widgets stack in the bottom-right corner, except the
+            // music widget which defaults to the bottom-centre.
+            const placed = id => {
+                const pos = perScreen[id];
+                return !!(pos && Number.isFinite(pos.x) && Number.isFinite(pos.y));
+            };
+
             let total = 0;
             let first = true;
             for (let i = 0; i < items.length; ++i) {
-                if (!items[i].visible)
+                if (!items[i].visible || placed(ids[i]) || ids[i] === "media")
                     continue;
                 total += items[i].height;
                 if (!first)
@@ -369,14 +375,24 @@ Variants {
                     continue;
 
                 const pos = perScreen[ids[i]];
-                const hasPos = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y);
-                const x = hasPos ? pos.x : win.width - edge - item.width;
-                const y = hasPos ? pos.y : slotY;
+                const hasPos = placed(ids[i]);
+                let x;
+                let y;
+
+                if (hasPos) {
+                    x = pos.x;
+                    y = pos.y;
+                } else if (ids[i] === "media") {
+                    x = (win.width - item.width) / 2;
+                    y = win.height - edge - item.height;
+                } else {
+                    x = win.width - edge - item.width;
+                    y = slotY;
+                    slotY += item.height + gap;
+                }
 
                 item.x = clamp(x, 4, Math.max(4, win.width - item.width - 4));
                 item.y = clamp(y, 4, Math.max(4, win.height - item.height - 4));
-
-                slotY += item.height + gap;
             }
 
             applyingLayout = false;

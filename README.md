@@ -269,7 +269,8 @@ take the file back. Saving restarts `hypridle`.
 CPU/memory/disk readings, now playing, and the battery on machines that have one.
 Each widget is its own draggable block — grab one and drop it where you want it.
 Positions are saved per monitor in `settings.json`, and **Reset positions** puts
-them back in the bottom-right corner.
+the clock, readings and battery back in the bottom-right corner and the music
+widget bottom-centre.
 
 With **Snap to grid** on, a grid appears while you drag and the widget snaps to it
 on release; the grid spacing is configurable. The music widget is always on the
