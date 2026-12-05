@@ -572,7 +572,7 @@ Variants {
 
                     CavaBars {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.round(20 * win.scale)
+                        Layout.preferredHeight: Math.round(36 * win.scale)
                         barCount: Cava.barCount
                         levels: Cava.levels
                     }
