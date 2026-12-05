@@ -207,7 +207,7 @@ SettingsPage {
 
     SettingRow {
         title: "Clock style"
-        description: "Horizontal is the classic digital clock, Vertical is Ryoku's Pixel clock with four oversized digits, and Cookie is the Material You analog face."
+        description: "Horizontal is the classic digital clock, Vertical is the Pixel clock with four oversized digits, and Cookie is the Material You analog face."
 
         Segmented {
             options: [

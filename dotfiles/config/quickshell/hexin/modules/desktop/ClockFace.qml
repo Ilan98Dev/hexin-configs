@@ -32,9 +32,8 @@ Item {
     readonly property int textAlign: alignLeft ? Text.AlignLeft : Text.AlignRight
     readonly property real cookieSize: Math.round(178 * scale)
 
-    // Pixel face geometry, lifted from Ryoku's vertical PixelClock: four glyph
-    // tiles that deliberately overlap, soft digits at the outer corners and
-    // full-strength digits on the anti-diagonal.
+    // Pixel face geometry: four glyph tiles that deliberately overlap, soft
+    // digits at the outer corners and full-strength digits on the anti-diagonal.
     readonly property real pixelW: Math.round(276 * scale)
     readonly property real pixelH: Math.round(252 * scale)
     readonly property real pixelTileW: pixelW * 0.66
@@ -43,13 +42,17 @@ Item {
     readonly property real pixelX1: pixelW * 0.30
     readonly property real pixelY1: pixelH * -0.04
     readonly property real pixelY2: pixelH * 0.42
+    // The glyph tiles end at 96% of pixelW, so this is the width the digits
+    // actually occupy. The widget and the date row use it so both centre on
+    // the same axis as the visible 2×2 block.
+    readonly property real pixelSpanW: pixelX1 + pixelTileW
     readonly property string pixelDigits: digitsText.length >= 4 ? digitsText : ("0000" + digitsText).slice(-4)
 
     readonly property real hourAngle: ((nowDate.getHours() % 12) + nowDate.getMinutes() / 60) * 30
     readonly property real minuteAngle: nowDate.getMinutes() * 6
     readonly property real secondAngle: nowDate.getSeconds() * 6
 
-    implicitWidth: isCookie ? cookieSize : (isVertical ? pixelW : Math.round(360 * scale))
+    implicitWidth: isCookie ? cookieSize : (isVertical ? pixelSpanW : Math.round(360 * scale))
     implicitHeight: {
         if (isCookie)
             return cookieColumn.implicitHeight;
@@ -92,19 +95,19 @@ Item {
         }
     }
 
-    // ── vertical (Ryoku Pixel 2×2) ───────────────────────────────
+    // ── vertical (Pixel 2×2) ─────────────────────────────────────
     Column {
         id: verticalFace
 
         visible: root.isVertical
-        width: root.pixelW
+        width: root.pixelSpanW
         spacing: Math.round(2 * root.scale)
 
         Item {
             id: pixelStage
 
             visible: root.showTime
-            width: root.pixelW
+            width: root.pixelSpanW
             height: root.pixelH
 
             Repeater {
@@ -157,14 +160,14 @@ Item {
 
         Txt {
             visible: root.showDate
-            width: root.pixelW
-            text: root.shortDateText !== "" ? root.shortDateText : root.dateText
+            width: root.pixelSpanW
+            text: root.dateText !== "" ? root.dateText : root.shortDateText
             color: root.dateColor
             font.pixelSize: Math.round(16 * root.scale)
             font.weight: Font.DemiBold
             style: Text.Outline
             styleColor: root.haloColor
-            horizontalAlignment: root.textAlign
+            horizontalAlignment: Text.AlignHCenter
         }
     }
 
