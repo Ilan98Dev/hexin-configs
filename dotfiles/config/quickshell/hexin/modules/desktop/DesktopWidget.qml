@@ -76,14 +76,14 @@ Item {
             return Math.max(low, Math.min(high, value));
         }
 
-        function onClicked(mouse) {
+        onClicked: mouse => {
             if (mouse.button !== Qt.RightButton || !root.parent)
                 return;
             const point = mapToItem(root.parent, mouse.x, mouse.y);
             root.contextRequested(root.widgetId, point.x, point.y);
         }
 
-        function onPressed(mouse) {
+        onPressed: mouse => {
             if (!root.parent)
                 return;
 
@@ -102,7 +102,7 @@ Item {
             activeDrag = false;
         }
 
-        function onPositionChanged(mouse) {
+        onPositionChanged: mouse => {
             if (!pressed || rightPress || !root.parent)
                 return;
 
@@ -118,7 +118,7 @@ Item {
             root.y = clamp(originY + dy, root.edgeMargin, Math.max(root.edgeMargin, root.parent.height - root.height - root.edgeMargin));
         }
 
-        function onReleased() {
+        onReleased: {
             if (didDrag) {
                 if (root.snapToGrid && root.gridSize > 0) {
                     const step = root.gridSize;
@@ -132,7 +132,7 @@ Item {
             didDrag = false;
         }
 
-        function onCanceled() {
+        onCanceled: {
             rightPress = false;
             activeDrag = false;
         }
