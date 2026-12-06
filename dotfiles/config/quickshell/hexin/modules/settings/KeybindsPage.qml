@@ -23,6 +23,12 @@ SettingsPage {
         return Keybinds.binds.filter(b => tokens.every(t => b.search.includes(t)));
     }
 
+    // Split the filtered list down the middle so the page reads as two
+    // independent columns instead of one very long strip.
+    readonly property int splitAt: Math.ceil(results.length / 2)
+    readonly property var leftResults: results.slice(0, splitAt)
+    readonly property var rightResults: results.slice(splitAt)
+
     Component.onCompleted: Keybinds.refresh()
 
     SettingRow {
@@ -54,30 +60,58 @@ SettingsPage {
         Layout.fillWidth: true
     }
 
-    Card {
+    RowLayout {
+        visible: page.results.length > 0
         Layout.fillWidth: true
-        spacing: 2
+        spacing: 10
 
-        Repeater {
-            model: page.results
+        Card {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
+            spacing: 2
 
-            ListRow {
-                required property var modelData
-                Layout.fillWidth: true
-                glyph: Icons.keyboard
-                title: modelData.caps.join(" + ") + "  ·  " + modelData.label
-                subtitle: modelData.section + (modelData.hint !== "" ? " · " + modelData.hint : "")
+            Repeater {
+                model: page.leftResults
+
+                ListRow {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    glyph: Icons.keyboard
+                    title: modelData.caps.join(" + ") + "  ·  " + modelData.label
+                    subtitle: modelData.section + (modelData.hint !== "" ? " · " + modelData.hint : "")
+                }
             }
         }
 
-        Txt {
-            visible: page.results.length === 0 && Keybinds.loaded
-            text: page.query !== "" ? "No shortcut matches “" + page.query + "”." : "No shortcuts found."
-            color: Theme.subtext
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 8
-            Layout.bottomMargin: 8
+        Card {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
+            spacing: 2
+
+            Repeater {
+                model: page.rightResults
+
+                ListRow {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    glyph: Icons.keyboard
+                    title: modelData.caps.join(" + ") + "  ·  " + modelData.label
+                    subtitle: modelData.section + (modelData.hint !== "" ? " · " + modelData.hint : "")
+                }
+            }
         }
+    }
+
+    Txt {
+        visible: page.results.length === 0 && Keybinds.loaded
+        text: page.query !== "" ? "No shortcut matches “" + page.query + "”." : "No shortcuts found."
+        color: Theme.subtext
+        Layout.alignment: Qt.AlignHCenter
+        Layout.fillWidth: true
+        Layout.topMargin: 8
+        Layout.bottomMargin: 8
     }
 
     Card {
