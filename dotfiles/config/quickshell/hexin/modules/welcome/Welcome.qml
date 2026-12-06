@@ -391,7 +391,7 @@ LazyLoader {
                             }
                             Txt {
                                 Layout.fillWidth: true
-                                text: "hexin"
+                                text: "Hexin"
                                 color: Theme.accent
                                 font.pixelSize: 46
                                 font.bold: true
