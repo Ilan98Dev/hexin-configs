@@ -7,20 +7,7 @@ import qs.components
 
 SettingsPage {
     title: "General"
-    subtitle: "Calendar, on-screen display, and maintenance."
-
-    SectionLabel {
-        text: "Calendar"
-    }
-
-    SettingRow {
-        title: "Week starts on Monday"
-
-        Toggle {
-            checked: Config.general.weekStartsMonday
-            onToggled: v => Config.general.weekStartsMonday = v
-        }
-    }
+    subtitle: "On-screen display and shell maintenance."
 
     SectionLabel {
         text: "On-screen display"

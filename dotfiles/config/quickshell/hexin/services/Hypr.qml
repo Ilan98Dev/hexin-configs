@@ -188,7 +188,36 @@ Singleton {
             }
         };
         t.animations = { enabled: h.animations };
+        t.input = inputTable();
         return t;
+    }
+
+    function inputTable() {
+        const h = Config.hyprland;
+        return {
+            kb_layout: h.kbLayout || "us",
+            kb_variant: h.kbVariant || "",
+            kb_options: h.kbOptions || "",
+            follow_mouse: h.followMouse,
+            sensitivity: h.sensitivity,
+            accel_profile: h.accelProfile,
+            repeat_rate: h.repeatRate,
+            repeat_delay: h.repeatDelay,
+            touchpad: {
+                natural_scroll: h.naturalScroll,
+                tap_to_click: h.tapToClick,
+                disable_while_typing: h.disableWhileTyping
+            }
+        };
+    }
+
+    function applyInput() {
+        if (!Config.hyprland.manage)
+            return;
+        applyRuntime({ input: inputTable() });
+        if (active)
+            Quickshell.execDetached(["hyprctl", "setcursor", Config.hyprland.cursorTheme, String(Config.hyprland.cursorSize)]);
+        writeConf();
     }
 
     function reapply() {
@@ -363,6 +392,17 @@ Singleton {
             shadow_range: h.shadowRange,
             shadow_power: h.shadowPower
         };
+        // Only take ownership of input and the cursor while the user has
+        // asked Hexin to manage Hyprland. Otherwise a machine with hand-written
+        // 80-input.lua / 30-environment.lua keeps its own values.
+        if (h.manage) {
+            o.input = inputTable();
+            o.cursor_theme = h.cursorTheme;
+            o.cursor_size = h.cursorSize;
+        }
+        const startCommands = sessionAutostart();
+        if (startCommands.length > 0)
+            o.autostart = startCommands;
         const savedMons = savedMonitors();
         if (h.manageMonitors && savedMons.length > 0)
             o.monitors = savedMons;
@@ -425,6 +465,23 @@ Singleton {
         }
         onStarted: root.flushConf()
         onExited: root.startConfWrite()
+    }
+
+    /// Login commands from Settings ▸ Session, as a clean string array.
+    function sessionAutostart() {
+        try {
+            const parsed = JSON.parse(Config.session.autostart || "[]");
+            if (!Array.isArray(parsed))
+                return [];
+            return parsed.map(x => String(x).trim()).filter(x => x !== "");
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function setSessionAutostart(list) {
+        Config.session.autostart = JSON.stringify(list.map(x => String(x).trim()).filter(x => x !== ""));
+        writeConf();
     }
 
     // ── monitors / display profiles ──────────────────────────────────

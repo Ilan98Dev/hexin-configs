@@ -31,7 +31,14 @@ Singleton {
     property bool stopping: false
 
     readonly property string home: Quickshell.env("HOME") || ""
-    readonly property string videosDir: home + "/Videos"
+    // Settings ▸ Session owns these capture knobs.
+    readonly property string videosDir: {
+        const d = String(Config.recording.outputDir || "").trim();
+        if (d === "")
+            return home + "/Videos";
+        return d.startsWith("~") ? home + d.slice(1) : d;
+    }
+    readonly property int captureFps: Math.max(15, Math.min(240, Math.round(Config.recording.fps || 60)))
     readonly property string fileName: outputPath.split("/").pop()
     // Settings > Control Panel owns this. The Record tile and the IPC toggle
     // use it; the dedicated shortcuts always pick their own mode.
@@ -99,7 +106,8 @@ Singleton {
         recorder.command = ["sh", "-c",
             "mkdir -p " + shellQuote(videosDir) + " && exec gpu-screen-recorder"
             + " -w " + shellQuote(target)
-            + " -c mp4 -f 60 -a default_output"
+            + " -c mp4 -f " + captureFps
+            + (Config.recording.audio ? " -a default_output" : "")
             + " -o " + shellQuote(outputPath)];
         recording = true;
         recorder.running = true;

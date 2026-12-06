@@ -5,10 +5,23 @@
 --  fire-and-forget, so each line here is independent.
 -- =====================================================================
 
+local SETTINGS = ...
+
+local cursor_theme = "Bibata-Modern-Ice"
+local cursor_size = 24
+if SETTINGS then
+	if type(SETTINGS.cursor_theme) == "string" and SETTINGS.cursor_theme ~= "" then
+		cursor_theme = SETTINGS.cursor_theme
+	end
+	if type(SETTINGS.cursor_size) == "number" then
+		cursor_size = SETTINGS.cursor_size
+	end
+end
+
 hl.on("hyprland.start", function()
 	-- Keyring before anything that may want a stored secret.
 	hl.exec_cmd("gnome-keyring-daemon --start --components=secrets,pkcs11")
-	hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 24")
+	hl.exec_cmd("hyprctl setcursor " .. cursor_theme .. " " .. tostring(cursor_size))
 
 	-- ONE chained command: exec is fire-and-forget, so as separate lines a
 	-- portal would race the env import and start without WAYLAND_DISPLAY.
@@ -78,4 +91,14 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(
 		"mkdir -p $HOME/.local/state/hexin; " .. "qs -c hexin >$HOME/.local/state/hexin/shell.log 2>&1"
 	)
+
+	-- Commands added in Settings ▸ Session. Each runs after the shell is up,
+	-- just like the hand-written lines above.
+	if SETTINGS and type(SETTINGS.autostart) == "table" then
+		for _, cmd in ipairs(SETTINGS.autostart) do
+			if type(cmd) == "string" and cmd ~= "" then
+				hl.exec_cmd(cmd)
+			end
+		end
+	end
 end)

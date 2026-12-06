@@ -15,8 +15,11 @@ Singleton {
     property string name: ""
     property int strength: 0
     property var networks: []          // [{ssid, strength, secure, active}]
+    property var devices: []           // [{device, type, state, connection}]
+    property var vpns: []              // [{name, type, active}]
     property string connecting: ""
     property string failedSsid: ""     // set when a connect attempt needs a password
+    property string vpnBusy: ""
 
     readonly property bool connected: type !== "none"
     readonly property string icon: type === "ethernet" ? Icons.globe : Icons.wifi
@@ -85,13 +88,68 @@ Singleton {
             strength = act.strength;
     }
 
+    function parseDevices(text) {
+        const arr = [];
+        for (const line of text.split("\n")) {
+            if (!line)
+                continue;
+            const f = splitLine(line);
+            if (f[1] !== "wifi" && f[1] !== "ethernet")
+                continue;
+            arr.push({
+                device: f[0] || "",
+                type: f[1],
+                state: f[2] || "",
+                connection: f[3] || ""
+            });
+        }
+        devices = arr;
+    }
+
+    function parseVpns(text) {
+        const arr = [];
+        for (const line of text.split("\n")) {
+            if (!line)
+                continue;
+            const f = splitLine(line);
+            if (f[1] !== "vpn" && f[1] !== "wireguard")
+                continue;
+            arr.push({
+                name: f[0] || "",
+                type: f[1],
+                active: (f[2] || "") === "yes"
+            });
+        }
+        vpns = arr;
+    }
+
+    function connectVpn(name) {
+        if (!name || vpnBusy !== "")
+            return;
+        vpnBusy = name;
+        vpnProc.command = ["nmcli", "connection", "up", name];
+        vpnProc.running = true;
+    }
+
+    function disconnectVpn(name) {
+        if (!name || vpnBusy !== "")
+            return;
+        vpnBusy = name;
+        vpnProc.command = ["nmcli", "connection", "down", name];
+        vpnProc.running = true;
+    }
+
     function refresh(full) {
         if (!statusProc.running)
             statusProc.running = true;
         if (!radioProc.running)
             radioProc.running = true;
+        if (!deviceProc.running)
+            deviceProc.running = true;
         if (full && hasWifi && !listProc.running)
             listProc.running = true;
+        if (full && !vpnListProc.running)
+            vpnListProc.running = true;
     }
 
     function setWifi(on) {
@@ -135,6 +193,30 @@ Singleton {
         command: ["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"]
         stdout: StdioCollector {
             onStreamFinished: root.parseStatus(text)
+        }
+    }
+
+    Process {
+        id: deviceProc
+        command: ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseDevices(text)
+        }
+    }
+
+    Process {
+        id: vpnListProc
+        command: ["nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseVpns(text)
+        }
+    }
+
+    Process {
+        id: vpnProc
+        onExited: (code, status) => {
+            root.vpnBusy = "";
+            root.refresh(true);
         }
     }
 

@@ -2,11 +2,25 @@
 --  hexin — environment
 -- =====================================================================
 
+local SETTINGS = ...
+
 -- Cursor (Bibata is installed; Hyprland's default cursor is not themed).
-hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- Settings ▸ Input can change these; they are written into settings.lua.
+local cursor_theme = "Bibata-Modern-Ice"
+local cursor_size = "24"
+if SETTINGS then
+	if type(SETTINGS.cursor_theme) == "string" and SETTINGS.cursor_theme ~= "" then
+		cursor_theme = SETTINGS.cursor_theme
+	end
+	if type(SETTINGS.cursor_size) == "number" then
+		cursor_size = tostring(SETTINGS.cursor_size)
+	end
+end
+
+hl.env("XCURSOR_THEME", cursor_theme)
+hl.env("XCURSOR_SIZE", cursor_size)
+hl.env("HYPRCURSOR_THEME", cursor_theme)
+hl.env("HYPRCURSOR_SIZE", cursor_size)
 
 -- Intel iGPU: dropping DMA-BUF modifiers dodges Hyprland's post-capture black
 -- screen, which is exactly what a screenshot/screencopy triggers. (Never set

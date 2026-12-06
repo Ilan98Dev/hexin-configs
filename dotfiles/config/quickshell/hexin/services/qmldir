@@ -17,4 +17,5 @@ singleton SysStats 1.0 SysStats.qml
 singleton System 1.0 System.qml
 singleton SystemErrors 1.0 SystemErrors.qml
 singleton Time 1.0 Time.qml
+singleton Timezone 1.0 Timezone.qml
 singleton HexinAgent 1.0 HexinAgent.qml

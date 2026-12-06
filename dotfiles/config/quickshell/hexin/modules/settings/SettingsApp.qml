@@ -14,68 +14,148 @@ LazyLoader {
         id: win
 
         property int page: 0
+
+        // Pages are grouped exactly like the sidebar renders them. The `key`
+        // is what Panels.settingsPage ("system", "power", …) looks up.
         readonly property var pages: [
             {
-                key: "appearance",
-                name: "Appearance",
-                glyph: Icons.paint
-            },
-            {
-                key: "wallpaper",
-                name: "Wallpaper",
-                glyph: Icons.image
-            },
-            {
-                key: "bar",
-                name: "Bar",
-                glyph: Icons.bars
-            },
-            {
-                key: "desktop",
-                name: "Desktop",
-                glyph: Icons.desktop
-            },
-            {
-                key: "notifications",
-                name: "Notifications",
-                glyph: Icons.bell
-            },
-            {
-                key: "control",
-                name: "Control Panel",
-                glyph: Icons.sliders
-            },
-            {
-                key: "hyprland",
-                name: "Hyprland",
-                glyph: Icons.layout
-            },
-            {
-                key: "commands",
-                name: "Commands",
-                glyph: Icons.terminal
+                key: "general",
+                name: "General",
+                glyph: Icons.cog,
+                group: "Overview"
             },
             {
                 key: "hexinagent",
                 name: "HexinAgent",
-                glyph: Icons.star
+                glyph: Icons.star,
+                group: "Overview"
+            },
+            {
+                key: "connectivity",
+                name: "Connectivity",
+                glyph: Icons.wifi,
+                group: "Connectivity"
+            },
+            {
+                key: "sound",
+                name: "Sound",
+                glyph: Icons.volumeHigh,
+                group: "Connectivity"
+            },
+            {
+                key: "displays",
+                name: "Displays",
+                glyph: Icons.desktop,
+                group: "Connectivity"
+            },
+            {
+                key: "input",
+                name: "Input",
+                glyph: Icons.keyboard,
+                group: "Connectivity"
+            },
+            {
+                key: "appearance",
+                name: "Appearance",
+                glyph: Icons.paint,
+                group: "Personalisation"
+            },
+            {
+                key: "wallpaper",
+                name: "Wallpaper",
+                glyph: Icons.image,
+                group: "Personalisation"
+            },
+            {
+                key: "bar",
+                name: "Bar",
+                glyph: Icons.bars,
+                group: "Personalisation"
+            },
+            {
+                key: "desktop",
+                name: "Desktop",
+                glyph: Icons.desktop,
+                group: "Personalisation"
+            },
+            {
+                key: "notifications",
+                name: "Notifications",
+                glyph: Icons.bell,
+                group: "Personalisation"
+            },
+            {
+                key: "control",
+                name: "Control Panel",
+                glyph: Icons.sliders,
+                group: "Shell"
+            },
+            {
+                key: "commands",
+                name: "Commands",
+                glyph: Icons.terminal,
+                group: "Shell"
             },
             {
                 key: "power",
                 name: "Power",
-                glyph: Icons.leaf
+                glyph: Icons.leaf,
+                group: "System"
+            },
+            {
+                key: "datetime",
+                name: "Date & Time",
+                glyph: Icons.clock,
+                group: "System"
+            },
+            {
+                key: "session",
+                name: "Session",
+                glyph: Icons.signOut,
+                group: "System"
             },
             {
                 key: "system",
                 name: "System",
-                glyph: Icons.system
+                glyph: Icons.system,
+                group: "System"
             },
             {
-                key: "general",
-                name: "General",
-                glyph: Icons.cog
+                key: "hyprland",
+                name: "Hyprland",
+                glyph: Icons.layout,
+                group: "Compositor"
+            },
+            {
+                key: "keybinds",
+                name: "Keybinds",
+                glyph: Icons.keyboard,
+                group: "Compositor"
             }
         ]
+
+        // Flat list for the delegate: group caption rows followed by their
+        // pages. `index` always points back into `pages`.
+        readonly property var navRows: {
+            const rows = [];
+            let last = "";
+            for (let i = 0; i < pages.length; i++) {
+                const p = pages[i];
+                if (p.group !== last) {
+                    rows.push({
+                        kind: "group",
+                        label: p.group
+                    });
+                    last = p.group;
+                }
+                rows.push({
+                    kind: "page",
+                    page: p,
+                    index: i
+                });
+            }
+            return rows;
+        }
 
         function revealRequestedPage() {
             if (!Panels.settingsPage.length)
@@ -100,7 +180,7 @@ LazyLoader {
         title: "Shell Settings"
         color: Theme.base
         implicitWidth: 1170
-        implicitHeight: 680
+        implicitHeight: 700
         visible: true
 
         onVisibleChanged: if (!visible) Panels.settingsOpen = false
@@ -154,84 +234,112 @@ LazyLoader {
                         font.bold: true
                         Layout.leftMargin: 8
                         Layout.topMargin: 6
-                        Layout.bottomMargin: 14
+                        Layout.bottomMargin: 10
                     }
 
-                    Repeater {
-                        model: win.pages
+                    Flickable {
+                        id: navFlick
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentHeight: navCol.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Rectangle {
-                            id: item
+                        ColumnLayout {
+                            id: navCol
+                            width: navFlick.width
+                            spacing: 2
 
-                            required property var modelData
-                            required property int index
-                            readonly property bool on: win.page === index
+                            Repeater {
+                                model: win.navRows
 
-                            Layout.fillWidth: true
-                            implicitHeight: 40
-                            radius: Theme.radiusSmall
-                            color: on ? Theme.accentSoft : (ma.containsMouse ? Theme.hover : "transparent")
+                                Rectangle {
+                                    id: navItem
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.animFast
-                                }
-                            }
+                                    required property var modelData
+                                    readonly property bool isGroup: modelData.kind === "group"
+                                    readonly property bool on: !isGroup && win.page === modelData.index
 
-                            RowLayout {
-                                anchors {
-                                    fill: parent
-                                    leftMargin: 12
-                                }
-                                spacing: 12
-
-                                Item {
-                                    Layout.preferredWidth: 22
-                                    Layout.preferredHeight: navGlyph.implicitHeight
-
-                                    Glyph {
-                                        id: navGlyph
-                                        anchors.centerIn: parent
-                                        text: item.modelData.glyph
-                                        color: item.on ? Theme.accent : Theme.subtext
-                                    }
-                                }
-                                Txt {
-                                    text: item.modelData.name
-                                    font.bold: item.on
                                     Layout.fillWidth: true
-                                }
-                            }
-                            Rectangle {
-                                width: item.on ? 3 : 0
-                                height: parent.height - 16
-                                radius: 1.5
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: 5
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                color: Theme.accent
+                                    implicitHeight: isGroup ? 27 : 38
+                                    radius: Theme.radiusSmall
+                                    color: isGroup ? "transparent" : (on ? Theme.accentSoft : (ma.containsMouse ? Theme.hover : "transparent"))
 
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: Theme.animFast
-                                        easing.type: Easing.OutCubic
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.animFast
+                                        }
+                                    }
+
+                                    Txt {
+                                        visible: navItem.isGroup
+                                        anchors {
+                                            left: parent.left
+                                            leftMargin: 10
+                                            verticalCenter: parent.verticalCenter
+                                        }
+                                        text: navItem.isGroup ? navItem.modelData.label : ""
+                                        color: Theme.accent
+                                        font.bold: true
+                                        font.pixelSize: Theme.fontSmall
+                                        font.letterSpacing: 1
+                                        font.capitalization: Font.AllUppercase
+                                    }
+
+                                    RowLayout {
+                                        visible: !navItem.isGroup
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 12
+                                        }
+                                        spacing: 12
+
+                                        Item {
+                                            Layout.preferredWidth: 22
+                                            Layout.preferredHeight: navGlyph.implicitHeight
+
+                                            Glyph {
+                                                id: navGlyph
+                                                anchors.centerIn: parent
+                                                text: navItem.isGroup ? "" : navItem.modelData.page.glyph
+                                                color: navItem.on ? Theme.accent : Theme.subtext
+                                            }
+                                        }
+                                        Txt {
+                                            text: navItem.isGroup ? "" : navItem.modelData.page.name
+                                            font.bold: navItem.on
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                    Rectangle {
+                                        width: navItem.on ? 3 : 0
+                                        height: parent.height - 16
+                                        radius: 1.5
+                                        anchors {
+                                            left: parent.left
+                                            leftMargin: 5
+                                            verticalCenter: parent.verticalCenter
+                                        }
+                                        color: Theme.accent
+
+                                        Behavior on width {
+                                            NumberAnimation {
+                                                duration: Theme.animFast
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: ma
+                                        anchors.fill: parent
+                                        enabled: !navItem.isGroup
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: win.page = navItem.modelData.index
                                     }
                                 }
-                            }
-                            MouseArea {
-                                id: ma
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: win.page = item.index
                             }
                         }
-                    }
-
-                    Item {
-                        Layout.fillHeight: true
                     }
 
                     Txt {
@@ -263,18 +371,25 @@ LazyLoader {
                         id: pageShift
                     }
 
+                    GeneralPage {}
+                    HexinAgentPage {}
+                    ConnectivityPage {}
+                    SoundPage {}
+                    DisplaysPage {}
+                    InputPage {}
                     AppearancePage {}
                     WallpaperPage {}
                     BarPage {}
                     DesktopPage {}
                     NotificationsPage {}
                     ControlPage {}
-                    HyprPage {}
                     AppsPage {}
-                    HexinAgentPage {}
                     PowerPage {}
+                    DateTimePage {}
+                    SessionPage {}
                     SystemPage {}
-                    GeneralPage {}
+                    HyprPage {}
+                    KeybindsPage {}
                 }
             }
         }

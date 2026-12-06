@@ -38,6 +38,8 @@ Singleton {
     property alias apps: adapter.apps
     property alias general: adapter.general
     property alias system: adapter.system
+    property alias recording: adapter.recording
+    property alias session: adapter.session
     property alias power: adapter.power
     property alias hexinAgent: adapter.hexinAgent
 
@@ -229,6 +231,20 @@ Singleton {
                 property int shadowPower: 3
                 property bool manageMonitors: false  // write monitors table into settings.lua
                 property string monitorsJson: "[]"   // saved monitor rules when manageMonitors is on
+                // Input settings written into settings.lua and read by 80-input.lua.
+                property string kbLayout: "us"
+                property string kbVariant: ""
+                property string kbOptions: ""
+                property int followMouse: 1
+                property real sensitivity: 0
+                property string accelProfile: "flat"
+                property int repeatRate: 40
+                property int repeatDelay: 300
+                property bool naturalScroll: true
+                property bool tapToClick: true
+                property bool disableWhileTyping: true
+                property string cursorTheme: "Bibata-Modern-Ice"
+                property int cursorSize: 24
             }
 
             property JsonObject apps: JsonObject {
@@ -270,6 +286,21 @@ Singleton {
                 property double lastUpdateCheck: 0
                 property int lastUpdateCount: 0
                 property bool showUpdateBadge: true
+            }
+
+            // Settings > Recording. The control-panel Record tile still uses
+            // controlPanel.recordingMode; these are the capture quality knobs.
+            property JsonObject recording: JsonObject {
+                property int fps: 60
+                property bool audio: true
+                property string outputDir: "~/Videos"
+            }
+
+            // Settings > Session. `autostart` is a JSON array of shell
+            // commands written into settings.lua and run at login by
+            // 40-autostart.lua.
+            property JsonObject session: JsonObject {
+                property string autostart: "[]"
             }
 
             // Settings > Power. Idle timers are only written when

@@ -103,6 +103,7 @@
         "web": true
     },
     "hyprland": {
+        "accelProfile": "flat",
         "accentBorders": true,
         "activeOpacity": 0.95,
         "animations": true,
@@ -110,16 +111,28 @@
         "blurPasses": 2,
         "blurSize": 8,
         "border_size": 2,
+        "cursorSize": 24,
+        "cursorTheme": "Bibata-Modern-Ice",
+        "disableWhileTyping": true,
+        "followMouse": 1,
         "gaps_in": 5,
         "gaps_out": 12,
         "inactiveOpacity": 0.95,
+        "kbLayout": "us",
+        "kbOptions": "",
+        "kbVariant": "",
         "manage": true,
         "manageMonitors": false,
         "monitorsJson": "[]",
+        "naturalScroll": true,
+        "repeatDelay": 300,
+        "repeatRate": 40,
         "rounding": 8,
+        "sensitivity": 0,
         "shadow": true,
         "shadowPower": 3,
-        "shadowRange": 12
+        "shadowRange": 12,
+        "tapToClick": true
     },
     "notifications": {
         "criticalBypassDnd": true,
@@ -144,6 +157,14 @@
         "manageIdle": false,
         "screenOffAfter": 330,
         "suspendAfter": 1800
+    },
+    "recording": {
+        "audio": true,
+        "fps": 60,
+        "outputDir": "~/Videos"
+    },
+    "session": {
+        "autostart": "[]"
     },
     "system": {
         "lastUpdateCheck": 0,

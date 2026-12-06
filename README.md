@@ -47,8 +47,11 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **Wallpaper layer** — bundled wallpaper, your own image, or none (let hyprpaper/swww
   show through), with a configurable scrim.
 - **Lock screen** — a real `ext-session-lock` surface with PAM authentication.
-- **Settings app** — appearance, wallpaper, bar layout, notifications, control centre,
-  Hyprland decoration, commands, system dossier, power & idle management, desktop widgets, HexinAgent and general options. Changes apply live.
+- **Settings app** — grouped into Overview, Connectivity, Personalisation, Shell, System
+  and Compositor. It covers Wi-Fi/Bluetooth/Ethernet/VPN, sound devices, displays and
+  night light, keyboard/pointer/touchpad/cursor, appearance, wallpaper, bar, desktop
+  widgets, notifications, control centre, commands, keybinds, power & idle, date/time,
+  session/login commands and recordings, system dossier and HexinAgent. Changes apply live.
 - **System dossier & update manager** — machine info, pending package updates with bar badge, systemd unit health, journal errors, diagnostics export (`hexin-diagnostics`) and Btrfs root snapshots (`hexin-snapshot`).
 - **Power & idle management** — battery alerts (low/critical notifications), power profiles with optional Game Mode Performance boost, and automatic `hypridle.conf` generation for display dimming, screen locking, DPMS off and suspend.
 - **Portable settings export & import** — export `settings.json` to a portable bundle and restore/validate imported settings in Settings → General.
