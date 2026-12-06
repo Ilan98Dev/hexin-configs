@@ -15,6 +15,8 @@ Rectangle {
     // must use the same value as the Flickable margins, otherwise the panel
     // is capped a few pixels before its content actually stops fitting.
     readonly property int padding: 16
+    // Room for "100% · 105°C" without the readout overlapping the bar.
+    readonly property int meterValueWidth: Math.max(48, Math.round(Theme.fontSize * 7.7))
 
     readonly property var btAdapter: Bluetooth.defaultAdapter
     readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
@@ -483,6 +485,7 @@ Rectangle {
                     label: ""
                     value: SysStats.cpu
                     valueText: Math.round(SysStats.cpu * 100) + "%" + (SysStats.cpuTempC > 0 ? " · " + SysStats.cpuTempC + "°C" : "")
+                    valueWidth: root.meterValueWidth
                     barColor: Theme.blue
                 }
                 Meter {
@@ -491,6 +494,7 @@ Rectangle {
                     label: ""
                     value: SysStats.mem
                     valueText: SysStats.gb(SysStats.memUsed)
+                    valueWidth: root.meterValueWidth
                     barColor: Theme.green
                 }
                 Meter {
@@ -499,6 +503,7 @@ Rectangle {
                     label: ""
                     value: SysStats.disk
                     valueText: Math.round(SysStats.disk * 100) + "%"
+                    valueWidth: root.meterValueWidth
                     barColor: Theme.yellow
                 }
                 Meter {
@@ -508,6 +513,7 @@ Rectangle {
                     label: ""
                     value: Power.percent / 100
                     valueText: Power.percent + "%"
+                    valueWidth: root.meterValueWidth
                     barColor: Power.charging ? Theme.green : (Power.low ? Theme.red : Theme.accent)
                 }
                 Txt {

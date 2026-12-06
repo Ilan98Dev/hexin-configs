@@ -12,6 +12,8 @@ Rectangle {
     id: root
 
     property int maxHeight: 800
+    // Room for "100% · 105°C" without the readout overlapping the bar.
+    readonly property int meterValueWidth: Math.max(48, Math.round(Theme.fontSize * 7.7))
 
     implicitWidth: 380
     implicitHeight: Math.min(maxHeight, col.implicitHeight + 32)
@@ -102,6 +104,7 @@ Rectangle {
                     label: "CPU"
                     value: SysStats.cpu
                     barColor: Theme.blue
+                    valueWidth: root.meterValueWidth
                     valueText: Math.round(SysStats.cpu * 100) + "%" + (SysStats.cpuTempC > 0 ? " · " + SysStats.cpuTempC + "°C" : "")
                 }
                 Meter {
@@ -110,6 +113,7 @@ Rectangle {
                     label: "RAM"
                     value: SysStats.mem
                     barColor: Theme.green
+                    valueWidth: root.meterValueWidth
                     valueText: SysStats.gb(SysStats.memUsed)
                 }
                 Meter {
@@ -119,6 +123,7 @@ Rectangle {
                     label: "GPU"
                     value: SysStats.gpuLoad >= 0 ? Math.min(1, SysStats.gpuLoad / 100) : Math.min(1, SysStats.gpuTempC / 100)
                     barColor: Theme.accent
+                    valueWidth: root.meterValueWidth
                     valueText: {
                         const parts = [];
                         if (SysStats.gpuLoad >= 0)
@@ -128,9 +133,19 @@ Rectangle {
                         return parts.join(" · ");
                     }
                 }
+                Meter {
+                    visible: Power.present
+                    Layout.fillWidth: true
+                    glyph: Power.icon
+                    label: "BAT"
+                    value: Power.percent / 100
+                    barColor: Power.charging ? Theme.green : (Power.low ? Theme.red : Theme.accent)
+                    valueWidth: root.meterValueWidth
+                    valueText: Power.percent + "%" + (Power.charging ? " ⚡" : "")
+                }
 
                 RowLayout {
-                    visible: SysStats.fanRpm >= 0 || SysStats.powerWatts > 0 || Power.present
+                    visible: SysStats.fanRpm >= 0 || SysStats.powerWatts > 0
                     Layout.fillWidth: true
                     spacing: 10
 
@@ -148,12 +163,6 @@ Rectangle {
                     }
                     Item {
                         Layout.fillWidth: true
-                    }
-                    Txt {
-                        visible: Power.present
-                        text: Power.percent + "%" + (Power.charging ? " ⚡" : "")
-                        color: Power.color
-                        font.pixelSize: Theme.fontSmall
                     }
                 }
             }

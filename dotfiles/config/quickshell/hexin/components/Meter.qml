@@ -10,6 +10,10 @@ RowLayout {
     property real value: 0          // 0..1
     property string valueText: ""
     property color barColor: Theme.accent
+    // Width reserved for the readout. The default fits short values like "99%";
+    // panels that also show a temperature pass a wider column so the text can
+    // never spill over the bar track.
+    property int valueWidth: 48
 
     spacing: 10
 
@@ -52,7 +56,10 @@ RowLayout {
     }
     Txt {
         text: root.valueText
-        horizontalAlignment: Text.AlignRight
-        Layout.preferredWidth: 48
+        horizontalAlignment: Text.AlignLeft
+        elide: Text.ElideRight
+        Layout.preferredWidth: root.valueWidth
+        Layout.minimumWidth: root.valueWidth
+        Layout.maximumWidth: root.valueWidth
     }
 }
