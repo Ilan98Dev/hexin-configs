@@ -121,8 +121,8 @@ Singleton {
                 property string style: "solid"       // solid | islands | minimal
                 property string position: "top"      // top | bottom
                 property bool floating: true
-                property int height: 38
-                property int margin: 6
+                property int height: 34
+                property int margin: 4
                 property bool showLauncher: true
                 // Empty = use the Hexin star image. A glyph here replaces the
                 // image in the bar launcher button.
@@ -138,8 +138,8 @@ Singleton {
                 property bool showStatus: true
                 property bool showVolume: true
                 property bool showNetwork: true
-                property bool showBluetooth: true
-                property bool showBattery: true
+                property bool showBluetooth: false
+                property bool showBattery: false
                 property bool showNotifications: true
                 // The bar's REC/stop pill. It only appears while recording;
                 // this flag and the arrange strip control whether and where.
@@ -153,7 +153,7 @@ Singleton {
                 property bool clockSeconds: false
                 property string dateFormat: "ddd d MMM"
                 property string leftOrder: "launcher,workspaces,windowTitle"
-                property string rightOrder: "media,tray,stats,status,updates,gameMode,recording,notifications"
+                property string rightOrder: "media,tray,stats,updates,recording,gameMode,notifications,status"
                 property string centerOrder: "clock"
             }
 
@@ -182,7 +182,7 @@ Singleton {
             property JsonObject wallpaper: JsonObject {
                 property string type: "default"  // default | image | none
                 property string image: ""        // absolute path when type === "image"
-                property real dim: 0.35        // 0..0.8 scrim over image wallpapers
+                property real dim: 0.25        // 0..0.8 scrim over image wallpapers
                 // Folder the SUPER + W wallpaper picker lists. `~` is expanded.
                 property string folder: "~/Pictures/Wallpapers"
             }
@@ -199,9 +199,9 @@ Singleton {
                 property bool showDate: true
                 property bool showStats: true
                 property bool showMedia: true
-                property bool showBattery: true
+                property bool showBattery: false
                 property string clockStyle: "horizontal" // horizontal | vertical | cookie
-                property bool clock24h: true
+                property bool clock24h: false
                 property bool clockSeconds: false
                 property real scale: 1.0
                 property real clockScale: 1.0
@@ -210,22 +210,22 @@ Singleton {
                 property real batteryScale: 1.0
                 property bool snapToGrid: true
                 property int gridSize: 40
-                property real opacity: 0.94
+                property real opacity: 0.9
             }
 
             property JsonObject hyprland: JsonObject {
                 property bool manage: true          // write hexin/settings.lua + apply with hyprctl eval
-                property int gaps_in: 5
-                property int gaps_out: 12
-                property int border_size: 2
-                property int rounding: 8
+                property int gaps_in: 2
+                property int gaps_out: 4
+                property int border_size: 1
+                property int rounding: 14
                 property bool animations: true
                 property bool accentBorders: true    // tint window borders with the accent
                 property real activeOpacity: 0.95
-                property real inactiveOpacity: 0.95
+                property real inactiveOpacity: 0.9
                 property bool blur: true
-                property int blurSize: 8
-                property int blurPasses: 2
+                property int blurSize: 6
+                property int blurPasses: 3
                 property bool shadow: true
                 property int shadowRange: 12
                 property int shadowPower: 3
@@ -279,8 +279,8 @@ Singleton {
             property JsonObject system: JsonObject {
                 property bool updateNotifications: true
                 // hours | daily | weekly | monthly
-                property string updateSchedule: "hours"
-                property int updateIntervalHours: 6
+                property string updateSchedule: "weekly"
+                property int updateIntervalHours: 24
                 // Unix timestamp and count of the last completed check, so a
                 // shell restart keeps the badge honest between long schedules.
                 property double lastUpdateCheck: 0
@@ -307,11 +307,11 @@ Singleton {
             // `manageIdle` is on, so a hand-written hypridle.conf is never
             // overwritten by accident.
             property JsonObject power: JsonObject {
-                property bool gameBoost: false
+                property bool gameBoost: true
                 property bool batteryAlerts: true
                 property int batteryWarning: 25
                 property int batteryCritical: 10
-                property bool manageIdle: false
+                property bool manageIdle: true
                 property bool idleDim: true
                 property int dimAfter: 150
                 property bool idleLock: true
