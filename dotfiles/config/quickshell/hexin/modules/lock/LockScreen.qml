@@ -1,16 +1,20 @@
 // =====================================================================
 //  LockScreen.qml — hexin's built-in session lock.
 //
-//  Rendered inside the WlSessionLockSurface declared in shell.qml. Password
-//  verification goes through PAM, exactly like a login prompt. Styled to the
-//  active theme: an accent glow rising from the bottom-left, a secondary
-//  (purple) one in the top-right, and a gradient-ringed avatar.
+//  Rendered inside the WlSessionLockSurface declared in shell.qml.
+//  Password verification goes through PAM, exactly like a login prompt.
+//
+//  The layout follows the familiar desktop-lock arrangement: the clock sits
+//  in the top-left corner, live status icons in the top-right, and the
+//  account / password controls in a single column near the bottom centre.
+//  The current wallpaper fills the surface behind a soft top/bottom scrim,
+//  so white type stays readable on bright pictures.
 // =====================================================================
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import qs.components
 import qs.config
 import qs.services
 
@@ -29,6 +33,8 @@ Rectangle {
     property string pending: ""
     property string message: ""
     property string userName: ""
+    property bool revealPassword: false
+    property bool powerMenuOpen: false
 
     readonly property string displayName: root.userName.length > 0 ? root.userName : (Quickshell.env("USER") || "user")
 
@@ -43,10 +49,21 @@ Rectangle {
 
     readonly property bool failed: root.message.length > 0 && root.message !== "Authenticating\u2026"
 
-    readonly property color accentSoft: Qt.alpha(Theme.accent, 0.20)
-    readonly property color accentNone: Qt.alpha(Theme.accent, 0.0)
-    readonly property color brandSoft: Qt.alpha(Theme.blue, 0.16)
-    readonly property color brandNone: Qt.alpha(Theme.blue, 0.0)
+    // Everything below is sized from the surface height so a 768p panel and
+    // a 1080p panel get the same composition, not a tiny UI on the big one.
+    readonly property real s: Math.max(0.8, Math.min(1.5, root.height / 768))
+
+    // Use the user's wallpaper when one is configured, else the bundled Hexin
+    // picture. `none` means an external daemon owns the desktop; we still show
+    // Hexin's own picture rather than a flat colour while locked.
+    readonly property string wallpaper: {
+        let p = Theme.wallpaperPath();
+        if (!p.length)
+            p = String(Config.defaultWallpaper || "");
+        return String(p).replace(/^file:\/\//, "");
+    }
+
+    readonly property string wallpaperSource: root.wallpaper.length ? "file://" + root.wallpaper : ""
 
     SystemClock {
         id: clock
@@ -103,6 +120,7 @@ Rectangle {
         if (input.text.length === 0)
             return;
 
+        root.powerMenuOpen = false;
         root.message = "Authenticating\u2026";
         root.pending = input.text;
         input.text = "";
@@ -121,12 +139,14 @@ Rectangle {
         if (Theme.anim > 0) {
             enterAnim.start();
         } else {
-            content.opacity = 1;
-            contentShift.y = 0;
+            root.ui = 1;
         }
     }
 
-    // Wrong password: nudge the field side to side.
+    // Drives the fade-in of the whole composition.
+    property real ui: 0
+
+    // Wrong password: nudge the account column side to side.
     property real shakeX: 0
 
     onFailedChanged: if (failed) shakeAnim.restart()
@@ -166,105 +186,153 @@ Rectangle {
         }
     }
 
-    // ── brand glow ──────────────────────────────────────────────────
-    Shape {
+    // ── wallpaper ───────────────────────────────────────────────────
+    Image {
         anchors.fill: parent
+        source: root.wallpaperSource
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: true
+        smooth: true
+        mipmap: true
+    }
 
-        ShapePath {
-            strokeWidth: 0
-            fillGradient: RadialGradient {
-                centerX: root.width * 0.12
-                centerY: root.height * 1.02
-                centerRadius: root.width * 0.85
-                focalX: centerX
-                focalY: centerY
-                GradientStop {
-                    position: 0.0
-                    color: root.accentSoft
-                }
-                GradientStop {
-                    position: 1.0
-                    color: root.accentNone
-                }
+    // Slight overall dim plus stronger top/bottom bands keep the clock and
+    // the password pill legible without hiding the picture.
+    Rectangle {
+        anchors.fill: parent
+        color: "#000000"
+        opacity: 0.08
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: Qt.rgba(0, 0, 0, 0.42)
             }
-            startX: 0
-            startY: 0
-            PathLine {
-                x: root.width
-                y: 0
+            GradientStop {
+                position: 0.30
+                color: Qt.rgba(0, 0, 0, 0.0)
             }
-            PathLine {
-                x: root.width
-                y: root.height
+            GradientStop {
+                position: 0.62
+                color: Qt.rgba(0, 0, 0, 0.0)
             }
-            PathLine {
-                x: 0
-                y: root.height
-            }
-            PathLine {
-                x: 0
-                y: 0
+            GradientStop {
+                position: 1.0
+                color: Qt.rgba(0, 0, 0, 0.55)
             }
         }
     }
 
-    Shape {
-        anchors.fill: parent
-
-        ShapePath {
-            strokeWidth: 0
-            fillGradient: RadialGradient {
-                centerX: root.width * 0.95
-                centerY: root.height * -0.05
-                centerRadius: root.width * 0.8
-                focalX: centerX
-                focalY: centerY
-                GradientStop {
-                    position: 0.0
-                    color: root.brandSoft
-                }
-                GradientStop {
-                    position: 1.0
-                    color: root.brandNone
-                }
-            }
-            startX: 0
-            startY: 0
-            PathLine {
-                x: root.width
-                y: 0
-            }
-            PathLine {
-                x: root.width
-                y: root.height
-            }
-            PathLine {
-                x: 0
-                y: root.height
-            }
-            PathLine {
-                x: 0
-                y: 0
-            }
-        }
-    }
-
-    // ── content ─────────────────────────────────────────────────────
+    // ── clock (top-left) ────────────────────────────────────────────
     Column {
-        id: content
-        anchors.centerIn: parent
-        spacing: 10
-        opacity: 0
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.leftMargin: Math.round(root.width * 0.035)
+        anchors.topMargin: Math.round(root.height * 0.05)
+        spacing: Math.round(2 * root.s)
+        opacity: root.ui
+
+        Text {
+            text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
+            color: "#ffffff"
+            font.family: Theme.font
+            font.pixelSize: Math.round(19 * root.s)
+            font.weight: Font.DemiBold
+            opacity: 0.92
+        }
+
+        Text {
+            text: Qt.formatDateTime(clock.date, "HH:mm")
+            color: "#ffffff"
+            font.family: Theme.font
+            font.pixelSize: Math.round(96 * root.s)
+            font.weight: Font.Light
+            font.letterSpacing: -2 * root.s
+        }
+    }
+
+    // ── status (top-right) ──────────────────────────────────────────
+    Rectangle {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: Math.round(root.width * 0.025)
+        anchors.topMargin: Math.round(root.height * 0.045)
+        width: statusRow.implicitWidth + Math.round(30 * root.s)
+        height: Math.round(36 * root.s)
+        radius: height / 2
+        color: Qt.rgba(0, 0, 0, 0.26)
+        opacity: root.ui
+
+        Row {
+            id: statusRow
+            anchors.centerIn: parent
+            spacing: Math.round(16 * root.s)
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Net.connected ? Net.icon : Icons.wifi
+                color: "#ffffff"
+                opacity: Net.connected ? 0.95 : 0.45
+                font.family: Theme.iconFont
+                font.pixelSize: Math.round(14 * root.s)
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Audio.icon
+                color: "#ffffff"
+                opacity: 0.95
+                font.family: Theme.iconFont
+                font.pixelSize: Math.round(14 * root.s)
+            }
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Math.round(6 * root.s)
+                visible: Power.present
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Power.icon
+                    color: Power.low ? Theme.red : "#ffffff"
+                    font.family: Theme.iconFont
+                    font.pixelSize: Math.round(14 * root.s)
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Power.percent + "%"
+                    color: Power.low ? Theme.red : "#ffffff"
+                    font.family: Theme.font
+                    font.pixelSize: Math.round(12 * root.s)
+                    font.weight: Font.Medium
+                }
+            }
+        }
+    }
+
+    // ── account + password (bottom centre) ──────────────────────────
+    Column {
+        id: loginBlock
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.round(root.height * 0.055)
+        spacing: Math.round(10 * root.s)
+        opacity: root.ui
 
         transform: Translate {
-            id: contentShift
-            y: 14
+            x: root.shakeX
         }
 
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 96
-            height: 96
+            width: Math.round(54 * root.s)
+            height: width
 
             Rectangle {
                 anchors.fill: parent
@@ -283,18 +351,18 @@ Rectangle {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: parent.width + 18
-                    height: parent.height + 18
+                    width: parent.width + Math.round(12 * root.s)
+                    height: width
                     radius: width / 2
                     z: -1
-                    color: Qt.alpha(Theme.accent, 0.10)
+                    color: Qt.alpha(Theme.accent, 0.16)
                 }
             }
 
             Rectangle {
                 anchors.centerIn: parent
-                width: parent.width - 6
-                height: parent.height - 6
+                width: parent.width - Math.round(4 * root.s)
+                height: width
                 radius: width / 2
                 color: Theme.surfaceHi
 
@@ -303,7 +371,7 @@ Rectangle {
                     text: root.initials
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 34
+                    font.pixelSize: Math.round(20 * root.s)
                     font.bold: true
                 }
             }
@@ -312,52 +380,23 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.displayName
-            color: Theme.subtext
+            color: "#ffffff"
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize + 1
-        }
-
-        Item {
-            width: 1
-            height: 8
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: Theme.text
-            font.family: Theme.font
-            font.pixelSize: 76
-            font.bold: true
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
-            color: Theme.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize + 4
-        }
-
-        Item {
-            width: 1
-            height: 22
+            font.pixelSize: Math.round(15 * root.s)
+            font.weight: Font.Medium
+            opacity: 0.95
         }
 
         Rectangle {
             id: field
+
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 310
-            height: 46
-            radius: Theme.radius
-            color: Theme.surfaceHi
-
-            transform: Translate {
-                x: root.shakeX
-            }
-
+            width: Math.round(345 * root.s)
+            height: Math.round(44 * root.s)
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.36)
             border.width: 1
-            border.color: root.failed ? Qt.alpha(Theme.red, 0.75) : input.activeFocus ? Theme.accent : Theme.border
+            border.color: root.failed ? Qt.alpha(Theme.red, 0.8) : input.activeFocus ? Qt.alpha("#ffffff", 0.62) : Qt.alpha("#ffffff", 0.24)
 
             Behavior on border.color {
                 ColorAnimation {
@@ -365,35 +404,19 @@ Rectangle {
                 }
             }
 
-            Text {
-                id: lockIcon
-                anchors.left: parent.left
-                anchors.leftMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                text: Icons.lock
-                color: input.activeFocus ? Theme.accent : Theme.subtext
-                font.family: Theme.iconFont
-                font.pixelSize: 15
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Theme.animFast
-                    }
-                }
-            }
-
             TextInput {
                 id: input
-                anchors.left: lockIcon.right
-                anchors.leftMargin: 10
-                anchors.right: parent.right
-                anchors.rightMargin: 14
+
+                anchors.left: parent.left
+                anchors.leftMargin: Math.round(18 * root.s)
+                anchors.right: revealButton.left
+                anchors.rightMargin: Math.round(6 * root.s)
                 anchors.verticalCenter: parent.verticalCenter
-                echoMode: TextInput.Password
+                echoMode: root.revealPassword ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "\u2022"
-                color: Theme.text
+                color: "#ffffff"
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSize + 3
+                font.pixelSize: Math.round(14 * root.s)
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.onAccent
                 // Mask every character the instant it is typed. Qt's default is
@@ -408,27 +431,55 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text.length === 0
                     text: "Password"
-                    color: Theme.subtext
+                    color: "#ffffff"
+                    opacity: 0.55
                     font.family: Theme.font
-                    font.pixelSize: Theme.fontSize + 2
+                    font.pixelSize: Math.round(14 * root.s)
                 }
             }
+
+            Text {
+                id: revealButton
+
+                anchors.right: parent.right
+                anchors.rightMargin: Math.round(16 * root.s)
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.revealPassword ? Icons.eyeSlash : Icons.eye
+                color: "#ffffff"
+                opacity: revealHover.containsMouse ? 0.95 : 0.55
+                font.family: Theme.iconFont
+                font.pixelSize: Math.round(13 * root.s)
+
+                MouseArea {
+                    id: revealHover
+                    anchors.fill: parent
+                    anchors.margins: -8
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.revealPassword = !root.revealPassword;
+                        input.forceActiveFocus();
+                    }
+                }
+            }
+
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            height: 18
+            height: Math.round(17 * root.s)
             text: root.message
-            color: root.failed ? Theme.red : Theme.subtext
+            color: root.failed ? Theme.red : "#ffffff"
+            opacity: root.message.length > 0 ? 0.9 : 0
             font.family: Theme.font
-            font.pixelSize: Theme.fontSmall
-            opacity: root.message.length > 0 ? 1 : 0
+            font.pixelSize: Math.round(11 * root.s)
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: Theme.animFast
                 }
             }
+
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.animFast
@@ -437,46 +488,217 @@ Rectangle {
         }
     }
 
-    // ── footer ──────────────────────────────────────────────────────
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+    // ── brand badge (bottom-left) ───────────────────────────────────
+    Rectangle {
+        anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 30
-        spacing: 8
+        anchors.leftMargin: Math.round(root.width * 0.03)
+        anchors.bottomMargin: Math.round(root.height * 0.045)
+        width: Math.round(42 * root.s)
+        height: width
+        radius: width / 2
+        color: Qt.rgba(0, 0, 0, 0.26)
+        border.width: 1
+        border.color: Qt.alpha("#ffffff", 0.14)
+        opacity: root.ui
 
-        Text {
-            text: Icons.lock
-            color: Theme.accent
-            font.family: Theme.iconFont
-            font.pixelSize: Theme.fontSmall
-        }
-
-        Text {
-            text: "hexin  \u2022  press Enter to unlock"
-            color: Theme.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSmall
+        Logo {
+            anchors.centerIn: parent
+            size: Math.round(22 * root.s)
         }
     }
 
-    // Content settles in when the lock surface appears.
-    ParallelAnimation {
+    // ── power (bottom-right) ────────────────────────────────────────
+    Item {
+        id: powerCorner
+
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: Math.round(root.width * 0.03)
+        anchors.bottomMargin: Math.round(root.height * 0.045)
+        width: Math.round(42 * root.s)
+        height: width
+        opacity: root.ui
+
+        Rectangle {
+            id: powerButton
+
+            anchors.fill: parent
+            radius: width / 2
+            color: powerHover.containsMouse || root.powerMenuOpen ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(0, 0, 0, 0.26)
+            border.width: 1
+            border.color: Qt.alpha("#ffffff", 0.14)
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.animFast
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: Icons.power
+                color: "#ffffff"
+                font.family: Theme.iconFont
+                font.pixelSize: Math.round(15 * root.s)
+            }
+
+            MouseArea {
+                id: powerHover
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.powerMenuOpen = !root.powerMenuOpen
+            }
+        }
+
+        Rectangle {
+            id: powerMenu
+
+            anchors.right: powerButton.right
+            anchors.bottom: powerButton.top
+            anchors.bottomMargin: Math.round(10 * root.s)
+            width: Math.round(170 * root.s)
+            height: powerMenuColumn.implicitHeight + Math.round(12 * root.s)
+            radius: Math.round(12 * root.s)
+            color: Qt.alpha(Theme.base, 0.94)
+            border.width: 1
+            border.color: Qt.alpha("#ffffff", 0.12)
+            visible: root.powerMenuOpen
+
+            Column {
+                id: powerMenuColumn
+                anchors.fill: parent
+                anchors.margins: Math.round(6 * root.s)
+                spacing: Math.round(2 * root.s)
+
+                Rectangle {
+                    width: parent.width
+                    height: Math.round(36 * root.s)
+                    radius: Math.round(8 * root.s)
+                    color: suspendHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(12 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Icons.moon
+                        color: "#ffffff"
+                        opacity: 0.8
+                        font.family: Theme.iconFont
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(36 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Suspend"
+                        color: "#ffffff"
+                        font.family: Theme.font
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    MouseArea {
+                        id: suspendHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.powerMenuOpen = false;
+                            Actions.suspend();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: Math.round(36 * root.s)
+                    radius: Math.round(8 * root.s)
+                    color: restartHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(12 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Icons.refresh
+                        color: "#ffffff"
+                        opacity: 0.8
+                        font.family: Theme.iconFont
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(36 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Restart"
+                        color: "#ffffff"
+                        font.family: Theme.font
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    MouseArea {
+                        id: restartHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.powerMenuOpen = false;
+                            Actions.reboot();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: Math.round(36 * root.s)
+                    radius: Math.round(8 * root.s)
+                    color: shutdownHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(12 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Icons.power
+                        color: Theme.red
+                        font.family: Theme.iconFont
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(36 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Shut down"
+                        color: Theme.red
+                        font.family: Theme.font
+                        font.pixelSize: Math.round(12 * root.s)
+                    }
+
+                    MouseArea {
+                        id: shutdownHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.powerMenuOpen = false;
+                            Actions.shutdown();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Fade the composition in when the lock surface appears.
+    NumberAnimation {
         id: enterAnim
-        NumberAnimation {
-            target: content
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Theme.anim + 120
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
-            target: contentShift
-            property: "y"
-            from: 14
-            to: 0
-            duration: Theme.anim + 160
-            easing.type: Easing.OutCubic
-        }
+        target: root
+        property: "ui"
+        from: 0
+        to: 1
+        duration: Theme.anim + 220
+        easing.type: Easing.OutCubic
     }
 }
