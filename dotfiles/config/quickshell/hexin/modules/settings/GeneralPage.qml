@@ -162,20 +162,4 @@ SettingsPage {
         }
     }
 
-    SectionLabel {
-        text: "Keybinds & IPC"
-    }
-
-    Card {
-        Layout.fillWidth: true
-
-        Txt {
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.subtext
-            font.family: "monospace"
-            font.pixelSize: Theme.fontSmall + 1
-            text: "qs ipc call panels toggle control\nqs ipc call panels toggle notifications\nqs ipc call settings toggle\nqs ipc call audio up | down | mute | micMute\nqs ipc call brightness up | down\nqs ipc call notifications toggleDnd | clear\nqs ipc call media playPause | next | previous\n\nGlobal shortcuts (hyprland.lua):\nhl.bind(\"SUPER + A\", hl.dsp.global(\"quickshell:controlPanel\"))\nhl.bind(\"SUPER + N\", hl.dsp.global(\"quickshell:notificationCenter\"))\nhl.bind(\"SUPER + W\", hl.dsp.global(\"quickshell:wallpaper\"))\nhl.bind(\"SUPER + comma\", hl.dsp.global(\"quickshell:settings\"))\nhl.bind(\"SUPER + SHIFT + N\", hl.dsp.global(\"quickshell:dnd\"))\nhl.bind(\"SUPER + L\", hl.dsp.global(\"quickshell:lock\"))"
-        }
-    }
 }
