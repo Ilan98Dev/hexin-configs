@@ -65,6 +65,16 @@ Rectangle {
 
     readonly property string wallpaperSource: root.wallpaper.length ? "file://" + root.wallpaper : ""
 
+    // Follow the active palette everywhere, including light presets. The
+    // scrim flips to white when the theme's text colour is dark so both
+    // combinations stay readable over an arbitrary wallpaper.
+    readonly property color fg: Theme.text
+    readonly property color scrim: (0.299 * fg.r + 0.587 * fg.g + 0.114 * fg.b) > 0.55 ? "#000000" : "#ffffff"
+
+    function alpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
     SystemClock {
         id: clock
         precision: SystemClock.Seconds
@@ -201,7 +211,7 @@ Rectangle {
     // the password pill legible without hiding the picture.
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: root.scrim
         opacity: 0.08
     }
 
@@ -210,19 +220,19 @@ Rectangle {
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: Qt.rgba(0, 0, 0, 0.42)
+                color: root.alpha(root.scrim, 0.42)
             }
             GradientStop {
                 position: 0.30
-                color: Qt.rgba(0, 0, 0, 0.0)
+                color: root.alpha(root.scrim, 0.0)
             }
             GradientStop {
                 position: 0.62
-                color: Qt.rgba(0, 0, 0, 0.0)
+                color: root.alpha(root.scrim, 0.0)
             }
             GradientStop {
                 position: 1.0
-                color: Qt.rgba(0, 0, 0, 0.55)
+                color: root.alpha(root.scrim, 0.55)
             }
         }
     }
@@ -238,7 +248,7 @@ Rectangle {
 
         Text {
             text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
-            color: "#ffffff"
+            color: root.fg
             font.family: Theme.font
             font.pixelSize: Math.round(19 * root.s)
             font.weight: Font.DemiBold
@@ -247,7 +257,7 @@ Rectangle {
 
         Text {
             text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: "#ffffff"
+            color: root.fg
             font.family: Theme.font
             font.pixelSize: Math.round(96 * root.s)
             font.weight: Font.Light
@@ -264,7 +274,7 @@ Rectangle {
         width: statusRow.implicitWidth + Math.round(30 * root.s)
         height: Math.round(36 * root.s)
         radius: height / 2
-        color: Qt.rgba(0, 0, 0, 0.26)
+        color: root.alpha(Theme.base, 0.5)
         opacity: root.ui
 
         Row {
@@ -275,7 +285,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Net.connected ? Net.icon : Icons.wifi
-                color: "#ffffff"
+                color: root.fg
                 opacity: Net.connected ? 0.95 : 0.45
                 font.family: Theme.iconFont
                 font.pixelSize: Math.round(14 * root.s)
@@ -284,7 +294,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Audio.icon
-                color: "#ffffff"
+                color: root.fg
                 opacity: 0.95
                 font.family: Theme.iconFont
                 font.pixelSize: Math.round(14 * root.s)
@@ -298,7 +308,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Power.icon
-                    color: Power.low ? Theme.red : "#ffffff"
+                    color: Power.low ? Theme.red : root.fg
                     font.family: Theme.iconFont
                     font.pixelSize: Math.round(14 * root.s)
                 }
@@ -306,7 +316,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Power.percent + "%"
-                    color: Power.low ? Theme.red : "#ffffff"
+                    color: Power.low ? Theme.red : root.fg
                     font.family: Theme.font
                     font.pixelSize: Math.round(12 * root.s)
                     font.weight: Font.Medium
@@ -380,7 +390,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.displayName
-            color: "#ffffff"
+            color: root.fg
             font.family: Theme.font
             font.pixelSize: Math.round(15 * root.s)
             font.weight: Font.Medium
@@ -394,9 +404,9 @@ Rectangle {
             width: Math.round(345 * root.s)
             height: Math.round(44 * root.s)
             radius: height / 2
-            color: Qt.rgba(0, 0, 0, 0.36)
+            color: root.alpha(Theme.base, 0.55)
             border.width: 1
-            border.color: root.failed ? Qt.alpha(Theme.red, 0.8) : input.activeFocus ? Qt.alpha("#ffffff", 0.62) : Qt.alpha("#ffffff", 0.24)
+            border.color: root.failed ? Qt.alpha(Theme.red, 0.8) : input.activeFocus ? root.alpha(root.fg, 0.62) : root.alpha(root.fg, 0.24)
 
             Behavior on border.color {
                 ColorAnimation {
@@ -414,7 +424,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 echoMode: root.revealPassword ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "\u2022"
-                color: "#ffffff"
+                color: root.fg
                 font.family: Theme.font
                 font.pixelSize: Math.round(14 * root.s)
                 selectionColor: Theme.accent
@@ -431,7 +441,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text.length === 0
                     text: "Password"
-                    color: "#ffffff"
+                    color: root.fg
                     opacity: 0.55
                     font.family: Theme.font
                     font.pixelSize: Math.round(14 * root.s)
@@ -445,7 +455,7 @@ Rectangle {
                 anchors.rightMargin: Math.round(16 * root.s)
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.revealPassword ? Icons.eyeSlash : Icons.eye
-                color: "#ffffff"
+                color: root.fg
                 opacity: revealHover.containsMouse ? 0.95 : 0.55
                 font.family: Theme.iconFont
                 font.pixelSize: Math.round(13 * root.s)
@@ -469,7 +479,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             height: Math.round(17 * root.s)
             text: root.message
-            color: root.failed ? Theme.red : "#ffffff"
+            color: root.failed ? Theme.red : root.fg
             opacity: root.message.length > 0 ? 0.9 : 0
             font.family: Theme.font
             font.pixelSize: Math.round(11 * root.s)
@@ -497,9 +507,9 @@ Rectangle {
         width: Math.round(42 * root.s)
         height: width
         radius: width / 2
-        color: Qt.rgba(0, 0, 0, 0.26)
+        color: root.alpha(Theme.base, 0.5)
         border.width: 1
-        border.color: Qt.alpha("#ffffff", 0.14)
+        border.color: root.alpha(root.fg, 0.14)
         opacity: root.ui
 
         Logo {
@@ -525,9 +535,9 @@ Rectangle {
 
             anchors.fill: parent
             radius: width / 2
-            color: powerHover.containsMouse || root.powerMenuOpen ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(0, 0, 0, 0.26)
+            color: powerHover.containsMouse || root.powerMenuOpen ? root.alpha(root.fg, 0.26) : root.alpha(Theme.base, 0.5)
             border.width: 1
-            border.color: Qt.alpha("#ffffff", 0.14)
+            border.color: root.alpha(root.fg, 0.14)
 
             Behavior on color {
                 ColorAnimation {
@@ -538,7 +548,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: Icons.power
-                color: "#ffffff"
+                color: root.fg
                 font.family: Theme.iconFont
                 font.pixelSize: Math.round(15 * root.s)
             }
@@ -563,7 +573,7 @@ Rectangle {
             radius: Math.round(12 * root.s)
             color: Qt.alpha(Theme.base, 0.94)
             border.width: 1
-            border.color: Qt.alpha("#ffffff", 0.12)
+            border.color: root.alpha(root.fg, 0.12)
             visible: root.powerMenuOpen
 
             Column {
@@ -576,14 +586,14 @@ Rectangle {
                     width: parent.width
                     height: Math.round(36 * root.s)
                     radius: Math.round(8 * root.s)
-                    color: suspendHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+                    color: suspendHover.containsMouse ? root.alpha(root.fg, 0.10) : "transparent"
 
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: Math.round(12 * root.s)
                         anchors.verticalCenter: parent.verticalCenter
                         text: Icons.moon
-                        color: "#ffffff"
+                        color: root.fg
                         opacity: 0.8
                         font.family: Theme.iconFont
                         font.pixelSize: Math.round(12 * root.s)
@@ -594,7 +604,7 @@ Rectangle {
                         anchors.leftMargin: Math.round(36 * root.s)
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Suspend"
-                        color: "#ffffff"
+                        color: root.fg
                         font.family: Theme.font
                         font.pixelSize: Math.round(12 * root.s)
                     }
@@ -615,14 +625,14 @@ Rectangle {
                     width: parent.width
                     height: Math.round(36 * root.s)
                     radius: Math.round(8 * root.s)
-                    color: restartHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+                    color: restartHover.containsMouse ? root.alpha(root.fg, 0.10) : "transparent"
 
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: Math.round(12 * root.s)
                         anchors.verticalCenter: parent.verticalCenter
                         text: Icons.refresh
-                        color: "#ffffff"
+                        color: root.fg
                         opacity: 0.8
                         font.family: Theme.iconFont
                         font.pixelSize: Math.round(12 * root.s)
@@ -633,7 +643,7 @@ Rectangle {
                         anchors.leftMargin: Math.round(36 * root.s)
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Restart"
-                        color: "#ffffff"
+                        color: root.fg
                         font.family: Theme.font
                         font.pixelSize: Math.round(12 * root.s)
                     }
@@ -654,7 +664,7 @@ Rectangle {
                     width: parent.width
                     height: Math.round(36 * root.s)
                     radius: Math.round(8 * root.s)
-                    color: shutdownHover.containsMouse ? Qt.alpha("#ffffff", 0.10) : "transparent"
+                    color: shutdownHover.containsMouse ? root.alpha(root.fg, 0.10) : "transparent"
 
                     Text {
                         anchors.left: parent.left
