@@ -43,7 +43,20 @@ Singleton {
     // reset when the charger is connected, so a later discharge alerts again.
     property bool _warned: false
     property bool _critical: false
+    // UPower exposes the display device before it has read the percentage and
+    // AC state, so a fresh login briefly looks like an unplugged 0% battery.
+    // Wait for the first stable readings before arming the alerts.
+    property bool _armed: false
 
+    Timer {
+        id: alertArm
+        interval: 4000
+        running: true
+        onTriggered: {
+            root._armed = true;
+            root.checkBattery();
+        }
+    }
 
     // ---- power profiles ----
     // Power profiles are not tied to a battery: desktops with
@@ -78,7 +91,11 @@ Singleton {
     }
 
     function checkBattery() {
-        if (!Config.power.batteryAlerts || !present || plugged)
+        if (!root._armed || !Config.power.batteryAlerts || !present || plugged)
+            return;
+        // A live battery cannot meaningfully sit at 0% while the shell is
+        // running; treat it as an unpopulated reading, not a critical alert.
+        if (percent <= 0)
             return;
         const warn = clamp(Config.power.batteryWarning, 5, 50);
         const crit = Math.min(warn - 1, clamp(Config.power.batteryCritical, 1, 49));
