@@ -13,6 +13,7 @@ singleton Onboarding 1.0 Onboarding.qml
 singleton Panels 1.0 Panels.qml
 singleton Power 1.0 Power.qml
 singleton Recorder 1.0 Recorder.qml
+singleton SddmTheme 1.0 SddmTheme.qml
 singleton SysStats 1.0 SysStats.qml
 singleton System 1.0 System.qml
 singleton SystemErrors 1.0 SystemErrors.qml

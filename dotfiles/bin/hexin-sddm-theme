@@ -1,0 +1,229 @@
+#!/bin/bash
+# hexin-sddm-theme — apply a wallpaper and palette to the Hexin SDDM theme.
+#
+# This is the privileged half of Settings > Lockscreen. The shell calls it
+# through pkexec so the system theme in /usr/share can be updated; the QML
+# page never writes outside the user's own config.
+#
+#   hexin-sddm-theme --wallpaper ~/Pictures/wall.png \
+#                    --accent '#F97316' --base '#121118' \
+#                    --text '#ffffff' --secondary '#7C3AED' --dim 0.10
+#
+# Every option is optional. Omitted keys keep the value already in the
+# installed theme.conf, so the helper can also be used for a one-off change.
+set -euo pipefail
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+THEME_DIR=/usr/share/sddm/themes/hexin
+WALLPAPER=""
+ACCENT=""
+BASE=""
+TEXT=""
+SECONDARY=""
+DANGER=""
+WARNING=""
+DIM=""
+
+die() {
+    printf 'hexin-sddm-theme: %s\n' "$*" >&2
+    exit 1
+}
+
+need_value() {
+    [ "$#" -ge 2 ] || die "$1 needs a value"
+}
+
+usage() {
+    cat <<'EOF'
+usage: hexin-sddm-theme [options]
+
+  --wallpaper PATH    image shown behind the login prompt
+  --accent COLOR      selected rows, avatar and caret (#rrggbb)
+  --base COLOR        panels, pills and menus
+  --text COLOR        names, clock and input text
+  --secondary COLOR   second stop of the avatar gradient
+  --danger COLOR      failure text and power-off entries
+  --warning COLOR     Caps Lock indicator
+  --dim NUMBER        0–0.7 wallpaper scrim over the picture
+  --theme-dir PATH    theme directory (default /usr/share/sddm/themes/hexin)
+
+Colours accept #rgb or #rrggbb. Run through pkexec from Settings, or with
+sudo from a terminal.
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --wallpaper)
+            need_value "$@"
+            WALLPAPER=$2
+            shift 2
+            ;;
+        --accent)
+            need_value "$@"
+            ACCENT=$2
+            shift 2
+            ;;
+        --base)
+            need_value "$@"
+            BASE=$2
+            shift 2
+            ;;
+        --text)
+            need_value "$@"
+            TEXT=$2
+            shift 2
+            ;;
+        --secondary)
+            need_value "$@"
+            SECONDARY=$2
+            shift 2
+            ;;
+        --danger)
+            need_value "$@"
+            DANGER=$2
+            shift 2
+            ;;
+        --warning)
+            need_value "$@"
+            WARNING=$2
+            shift 2
+            ;;
+        --dim)
+            need_value "$@"
+            DIM=$2
+            shift 2
+            ;;
+        --theme-dir)
+            need_value "$@"
+            THEME_DIR=$2
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            die "unknown argument: $1 (try --help)"
+            ;;
+    esac
+done
+
+[ -d "$THEME_DIR" ] || die "theme directory not found: $THEME_DIR (install the Hexin SDDM theme first)"
+[ -f "$THEME_DIR/Main.qml" ] || die "$THEME_DIR does not look like the Hexin SDDM theme"
+
+# pkexec runs as root; a user-owned test copy can be updated directly.
+if [ "$(id -u)" -ne 0 ] && ! {
+    [ -w "$THEME_DIR" ] && { [ ! -e "$THEME_DIR/theme.conf" ] || [ -w "$THEME_DIR/theme.conf" ]; }
+}; then
+    die "cannot write $THEME_DIR (run this through pkexec or sudo)"
+fi
+
+CONF="$THEME_DIR/theme.conf"
+
+read_key() {
+    local key=$1
+    [ -f "$CONF" ] || return 0
+    sed -n "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*//p" "$CONF" | tail -n 1
+}
+
+valid_color() {
+    printf '%s' "$1" | grep -Eq '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'
+}
+
+check_color() {
+    local name=$1 value=$2
+    [ -n "$value" ] || die "$name is empty"
+    valid_color "$value" || die "$name must be #rgb or #rrggbb (got: $value)"
+}
+
+# Fall back to the current theme.conf value, then to the stock Hexin palette.
+ACCENT=${ACCENT:-$(read_key accent)}
+BASE=${BASE:-$(read_key base)}
+TEXT=${TEXT:-$(read_key text)}
+SECONDARY=${SECONDARY:-$(read_key secondary)}
+DANGER=${DANGER:-$(read_key danger)}
+WARNING=${WARNING:-$(read_key warning)}
+DIM=${DIM:-$(read_key dim)}
+
+ACCENT=${ACCENT:-#F97316}
+BASE=${BASE:-#121118}
+TEXT=${TEXT:-#ffffff}
+SECONDARY=${SECONDARY:-#7C3AED}
+DANGER=${DANGER:-#ef4444}
+WARNING=${WARNING:-#f9e2af}
+DIM=${DIM:-0.10}
+
+check_color accent "$ACCENT"
+check_color base "$BASE"
+check_color text "$TEXT"
+check_color secondary "$SECONDARY"
+check_color danger "$DANGER"
+check_color warning "$WARNING"
+
+printf '%s' "$DIM" | grep -Eq '^[0-9]+([.][0-9]+)?$' || die "dim must be a number between 0 and 0.7"
+DIM=$(awk -v d="$DIM" 'BEGIN { if (d < 0) d = 0; if (d > 0.7) d = 0.7; printf "%.2f", d }')
+
+FONT=$(read_key font)
+FONT=${FONT:-JetBrainsMono Nerd Font}
+FONT_SIZE=$(read_key fontSize)
+FONT_SIZE=${FONT_SIZE:-14}
+
+BACKGROUND=$(read_key background)
+BACKGROUND=${BACKGROUND:-background.jpg}
+
+if [ -n "$WALLPAPER" ]; then
+    # Accept the URL form used by the shell's Config.
+    WALLPAPER=${WALLPAPER#file://}
+
+    [ -f "$WALLPAPER" ] || die "wallpaper not found: $WALLPAPER"
+    [ -r "$WALLPAPER" ] || die "wallpaper is not readable: $WALLPAPER"
+
+    mime=$(command -v file >/dev/null 2>&1 && file -b --mime-type -- "$WALLPAPER" 2>/dev/null || true)
+    if [ -n "$mime" ]; then
+        case "$mime" in
+            image/*) ;;
+            *) die "not an image: $WALLPAPER ($mime)" ;;
+        esac
+    fi
+
+    ext=${WALLPAPER##*.}
+    ext=$(printf '%s' "$ext" | tr '[:upper:]' '[:lower:]')
+    case "$ext" in
+        jpg|jpeg|png|webp|bmp|gif|avif) ;;
+        *) ext=jpg ;;
+    esac
+    [ "$ext" = jpeg ] && ext=jpg
+
+    dest="$THEME_DIR/background.$ext"
+    if [ "$(readlink -f -- "$WALLPAPER")" != "$(readlink -f -- "$dest")" ]; then
+        install -m 0644 -- "$WALLPAPER" "$dest"
+    fi
+    BACKGROUND=${dest#"$THEME_DIR"/}
+fi
+
+tmp=$(mktemp "$THEME_DIR/.theme.conf.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+cat > "$tmp" <<EOF
+[General]
+background=$BACKGROUND
+accent=$ACCENT
+base=$BASE
+text=$TEXT
+secondary=$SECONDARY
+danger=$DANGER
+warning=$WARNING
+dim=$DIM
+font=$FONT
+fontSize=$FONT_SIZE
+EOF
+
+chmod 0644 "$tmp"
+mv -f "$tmp" "$CONF"
+trap - EXIT
+
+printf 'Applied SDDM login theme: accent %s, base %s, text %s, background %s\n' \
+    "$ACCENT" "$BASE" "$TEXT" "$BACKGROUND"

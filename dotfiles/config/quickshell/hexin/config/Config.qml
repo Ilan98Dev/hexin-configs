@@ -33,6 +33,7 @@ Singleton {
     property alias notifications: adapter.notifications
     property alias controlPanel: adapter.controlPanel
     property alias wallpaper: adapter.wallpaper
+    property alias sddm: adapter.sddm
     property alias desktop: adapter.desktop
     property alias hyprland: adapter.hyprland
     property alias apps: adapter.apps
@@ -185,6 +186,19 @@ Singleton {
                 property real dim: 0.25        // 0..0.8 scrim over image wallpapers
                 // Folder the SUPER + W wallpaper picker lists. `~` is expanded.
                 property string folder: "~/Pictures/Wallpapers"
+            }
+
+            // Settings > Lockscreen. The in-session lock screen follows
+            // wallpaper + Theme directly; these values only drive the SDDM
+            // greeter, which starts before the user session and cannot read
+            // ~/.config. Empty values mean "follow the desktop".
+            property JsonObject sddm: JsonObject {
+                property string wallpaper: ""
+                property string accent: ""
+                property string base: ""
+                property string text: ""
+                property string secondary: ""
+                property real dim: 0.10
             }
 
             // Desktop widgets drawn on their own layer between the wallpaper

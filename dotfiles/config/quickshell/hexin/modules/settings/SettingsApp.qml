@@ -67,6 +67,12 @@ LazyLoader {
                 group: "Personalisation"
             },
             {
+                key: "lockscreen",
+                name: "Lockscreen",
+                glyph: Icons.lock,
+                group: "Personalisation"
+            },
+            {
                 key: "bar",
                 name: "Bar",
                 glyph: Icons.bars,
@@ -379,6 +385,7 @@ LazyLoader {
                     InputPage {}
                     AppearancePage {}
                     WallpaperPage {}
+                    LockscreenPage {}
                     BarPage {}
                     DesktopPage {}
                     NotificationsPage {}
