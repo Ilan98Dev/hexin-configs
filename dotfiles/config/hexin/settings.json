@@ -178,6 +178,8 @@
         "dim": 0.25,
         "folder": "~/Pictures/Wallpapers",
         "image": "",
+        "pickerLayout": "showcase",
+        "pickerSort": "newest",
         "type": "default"
     }
 }

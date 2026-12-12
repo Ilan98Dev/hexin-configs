@@ -65,6 +65,7 @@ check "monitors lua supports SETTINGS.monitors" 'grep -q "SETTINGS.monitors" "$F
 check "display mode picker shipped" '[ -f "$FAKE/.config/quickshell/hexin/components/Select.qml" ] && grep -q "Select {" "$FAKE/.config/quickshell/hexin/modules/settings/DisplaysPage.qml" && grep -q "availableModes" "$FAKE/.config/quickshell/hexin/services/Hypr.qml"'
 check "display rotation and mirror controls shipped" 'grep -q "setMonitorTransform" "$FAKE/.config/quickshell/hexin/services/Hypr.qml" && grep -q "setMonitorMirror" "$FAKE/.config/quickshell/hexin/services/Hypr.qml" && grep -q "applyDisplayLayout(\"mirror\")" "$FAKE/.config/quickshell/hexin/modules/settings/DisplaysPage.qml"'
 check "desktop widgets use fractional scale" 'grep -q "readonly property real scale" "$FAKE/.config/quickshell/hexin/modules/desktop/DesktopWidgets.qml"'
+check "ryoku-style wallpaper picker shipped" 'grep -q "pickerLayout" "$FAKE/.config/hexin/settings.json" && grep -q "pickerSort" "$FAKE/.config/hexin/settings.json" && grep -q "handleNavKey" "$FAKE/.config/quickshell/hexin/modules/panels/WallpaperPicker.qml"'
 check "settings json is valid json" 'python3 -m json.tool "$FAKE/.config/hexin/settings.json" >/dev/null'
 check "settings power configured" 'grep -q "\"power\":" "$FAKE/.config/hexin/settings.json" && grep -q "\"gameBoost\"" "$FAKE/.config/hexin/settings.json"'
 check "settings desktop configured" 'grep -q "\"desktop\":" "$FAKE/.config/hexin/settings.json"'

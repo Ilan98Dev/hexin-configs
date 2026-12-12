@@ -186,6 +186,8 @@ Singleton {
                 property real dim: 0.25        // 0..0.8 scrim over image wallpapers
                 // Folder the SUPER + W wallpaper picker lists. `~` is expanded.
                 property string folder: "~/Pictures/Wallpapers"
+                property string pickerLayout: "showcase" // showcase | grid
+                property string pickerSort: "newest"     // newest | oldest | name
             }
 
             // Settings > Lockscreen. The in-session lock screen follows

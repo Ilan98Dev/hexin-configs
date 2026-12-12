@@ -45,7 +45,9 @@ commands, install packages and diagnose crashes — always behind an approval ca
 - **Clipboard history** — native Quickshell panel, searchable.
 - **Calendar** — click the clock.
 - **Wallpaper layer** — bundled wallpaper, your own image, or none (let hyprpaper/swww
-  show through), with a configurable scrim.
+  show through), with a configurable scrim. `SUPER + W` opens the Showcase/Grid
+  wallpaper picker with live search, sorting, random pick, gliding highlight ring
+  and full keyboard navigation.
 - **Lock screen** — a real `ext-session-lock` surface with PAM authentication.
 - **Settings app** — grouped into Overview, Connectivity, Personalisation, Shell, System
   and Compositor. It covers Wi-Fi/Bluetooth/Ethernet/VPN, sound devices, displays and

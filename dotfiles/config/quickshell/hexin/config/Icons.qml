@@ -72,6 +72,8 @@ Singleton {
     readonly property string minus: "\uf068"
     readonly property string keyboard: "\uf11c"
     readonly property string clock: "\uf017"
+    readonly property string shuffle: "\uf074"
+    readonly property string grid: "\uf00a"
 
     // System / maintenance surfaces.
     readonly property string download: "\uf019"

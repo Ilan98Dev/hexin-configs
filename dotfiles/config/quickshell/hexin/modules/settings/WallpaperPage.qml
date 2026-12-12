@@ -50,6 +50,26 @@ SettingsPage {
         }
     }
 
+    SettingRow {
+        title: "Picker layout"
+        description: "Showcase previews the highlighted wallpaper above a horizontal filmstrip; Grid shows thumbnails in rows."
+
+        Segmented {
+            options: [
+                {
+                    label: "Showcase",
+                    value: "showcase"
+                },
+                {
+                    label: "Grid",
+                    value: "grid"
+                }
+            ]
+            current: Config.wallpaper.pickerLayout
+            onSelected: v => Config.wallpaper.pickerLayout = v
+        }
+    }
+
     Card {
         Layout.fillWidth: true
         spacing: 4
