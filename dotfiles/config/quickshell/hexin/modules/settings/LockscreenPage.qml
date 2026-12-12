@@ -292,7 +292,7 @@ SettingsPage {
             wrapMode: Text.Wrap
             color: Theme.subtext
             font.pixelSize: Theme.fontSmall + 1
-            text: "Empty uses the current desktop wallpaper. The picture is copied into the system theme so the greeter can read it before you log in."
+            text: "Empty uses the desktop wallpaper at the moment you press Apply. The picture is copied into the system theme so the greeter can read it before you log in."
         }
 
         Txt {
@@ -369,7 +369,7 @@ SettingsPage {
             wrapMode: Text.Wrap
             color: Theme.subtext
             font.pixelSize: Theme.fontSmall + 1
-            text: "Leave a field empty to follow the active desktop palette. Accent drives selected rows, the caret and the avatar; Secondary is the other half of the avatar gradient."
+            text: "Leave a field empty to use the active desktop palette when you press Apply. Accent drives selected rows, the caret and the avatar; Secondary is the other half of the avatar gradient."
         }
     }
 
