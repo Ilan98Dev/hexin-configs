@@ -387,9 +387,9 @@ SettingsPage {
 
                 Txt {
                     Layout.fillWidth: true
-                    text: SddmTheme.installed ? "Hexin SDDM theme detected" : "SDDM theme not installed"
+                    text: !SddmTheme.installed ? "SDDM theme not installed" : (SddmTheme.themeCurrent ? "Hexin SDDM theme is up to date" : "SDDM theme needs updating")
                     font.bold: true
-                    color: SddmTheme.installed ? Theme.text : Theme.red
+                    color: (SddmTheme.installed && SddmTheme.themeCurrent) ? Theme.text : Theme.red
                 }
 
                 Txt {
