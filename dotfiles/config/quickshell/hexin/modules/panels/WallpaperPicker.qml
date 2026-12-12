@@ -243,7 +243,10 @@ FocusScope {
             if (grid.count > 0)
                 grid.positionViewAtIndex(root.selectedIndex, GridView.Center);
         });
-        focusSearch();
+        // Restart the picker-owned timer instead of calling focusSearch()
+        // directly: teardown can emit this change while the instance is being
+        // unloaded, and a direct call would log "focusSearch is not a function".
+        focusGuard.restart();
     }
 
     function resolveSelectedResolution() {
