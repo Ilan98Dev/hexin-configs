@@ -314,7 +314,9 @@ FocusScope {
 
     Component.onCompleted: {
         selectCurrentActive();
-        Qt.callLater(() => root.focusSearch());
+        // The picker may be unloaded right after opening; a Qt.callLater here
+        // outlives the object on reload and logs "focusSearch is not a
+        // function". The timer below is destroyed with the picker, so use it.
         focusGuard.restart();
     }
 
