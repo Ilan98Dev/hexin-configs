@@ -303,6 +303,8 @@ Item {
             Logo {
                 anchors.centerIn: parent
                 size: 48
+                agent: true
+                adaptive: true
                 glyphSize: 30
             }
         }
@@ -357,6 +359,8 @@ Item {
                 Logo {
                     anchors.centerIn: parent
                     size: 48
+                    agent: true
+                    adaptive: true
                     glyphSize: 30
                     opacity: 0.45
                 }

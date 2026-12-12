@@ -191,8 +191,10 @@ Variants {
                         onClicked: Actions.launcher()
                         Logo {
                             // Leave a little breathing room inside the pill; the
-                            // star's ring otherwise sits flush against the edge.
+                            // mark otherwise sits flush against the edge. Follow
+                            // non-Hexin presets with a tinted, desaturated mark.
                             size: Theme.fontSize + 7
+                            adaptive: true
                             useImage: Config.bar.launcherIcon.length === 0
                             glyph: Config.bar.launcherIcon
                             glyphSize: Theme.fontSize + 5

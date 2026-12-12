@@ -260,6 +260,8 @@ Item {
                 anchors.centerIn: parent
                 visible: !root.isTool
                 size: 22
+                agent: true
+                adaptive: true
                 glyphSize: Theme.fontSmall + 1
             }
         }

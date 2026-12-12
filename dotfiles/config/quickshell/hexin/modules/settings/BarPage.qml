@@ -127,7 +127,7 @@ SettingsPage {
 
     SettingRow {
         title: "Launcher button glyph"
-        description: "Leave empty to show the Hexin star image. Any glyph here replaces the image in the bar."
+        description: "Leave empty to show the Hexin wolf image. Any glyph here replaces the image in the bar."
 
         RowLayout {
             spacing: 8
@@ -135,6 +135,7 @@ SettingsPage {
             Logo {
                 Layout.alignment: Qt.AlignVCenter
                 size: 26
+                adaptive: true
                 useImage: Config.bar.launcherIcon.length === 0
                 glyph: Config.bar.launcherIcon
                 glyphSize: Theme.fontSmall + 3

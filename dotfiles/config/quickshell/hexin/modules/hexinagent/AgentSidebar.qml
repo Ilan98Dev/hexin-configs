@@ -139,6 +139,8 @@ Rectangle {
                 Logo {
                     anchors.centerIn: parent
                     size: 24
+                    agent: true
+                    adaptive: true
                     glyphSize: Theme.fontSize + 5
                 }
             }
